@@ -1,0 +1,125 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --ring: 13 148 136;
+  }
+
+  html {
+    @apply antialiased;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-paper text-ink-900 font-sans;
+    text-rendering: optimizeLegibility;
+  }
+
+  * {
+    @apply border-ink-900/10;
+  }
+
+  :focus-visible {
+    outline: 2px solid #0d9488;
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-ink-900 font-semibold tracking-tight;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .surface {
+    @apply rounded-2xl border border-ink-900/10 bg-white shadow-soft;
+  }
+
+  .surface-muted {
+    @apply rounded-2xl border border-ink-900/[0.07] bg-paper;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-emeraldteal-700;
+  }
+
+  .link-quiet {
+    @apply text-emeraldteal-700 underline-offset-4 hover:underline;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(16, 35, 29, 0.25) transparent;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .tamil-text {
+    font-family: 'Noto Sans Tamil', Inter, sans-serif;
+  }
+}
+
+::selection {
+  background: #064e3b;
+  color: #ecfdf5;
+}
+
+/* Accessibility preferences applied from the profile. */
+html.large-text {
+  font-size: 18px;
+}
+
+html.high-contrast body {
+  color: #0b1512;
+}
+
+html.high-contrast .surface,
+html.high-contrast .rounded-2xl.border {
+  border-color: rgba(6, 78, 59, 0.35);
+}
+
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* Respect reduced-motion preferences across the app. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
