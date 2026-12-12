@@ -9,7 +9,7 @@ export const STATES = [
   'Delhi',
 ]
 export const GENDERS = ['female', 'male', 'other']
-export const LANGUAGES = ['en', 'ta']
+export const LANGUAGES = ['en', 'ta', 'tanglish']
 export const INCOME_RANGES = ['below-1l', '1l-2l', '2l-3l', '3l-5l', 'above-5l']
 export const OCCUPATIONS = [
   'farmer',

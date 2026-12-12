@@ -352,6 +352,7 @@ export function ProfilePage() {
                 {([
                   { value: 'en', label: 'English', sample: 'Good morning' },
                   { value: 'ta', label: 'தமிழ் (Tamil)', sample: 'காலை வணக்கம்' },
+                  { value: 'tanglish', label: 'Tanglish', sample: 'Kaalai vanakkam' },
                 ] as const).map((option) => (
                   <button
                     key={option.value}
@@ -377,7 +378,9 @@ export function ProfilePage() {
                 ))}
               </div>
               <p className="mt-2 text-[11px] text-ink-400">
-                Current interface language: {language === 'ta' ? 'Tamil' : 'English'}. Save to apply.
+                Current interface language:{' '}
+                {language === 'ta' ? 'Tamil' : language === 'tanglish' ? 'Tanglish' : 'English'}. Save to
+                apply.
               </p>
             </CardContent>
           </Card>

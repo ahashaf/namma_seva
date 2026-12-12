@@ -52,15 +52,15 @@ function detectIntent(message: string): { intent: Intent; scheme?: Scheme } {
       text.includes(item.id),
   )
 
-  if (/(track|status|complaint status|புகார் நிலை|enna aachu|update)/.test(text) && !/(report|புகார் பதிவு)/.test(text))
+  if (/(track|status|complaint status|புகார் நிலை|enna aachu|ennachu|nilaimai|update)/.test(text) && !/(report|புகார் பதிவு)/.test(text))
     return { intent: 'track' }
-  if (/(garbage|waste|trash|kuppai|குப்பை|pothole|road damage|sadak|street ?light|water leak|pipe leak|புகார்|complaint)/.test(text))
+  if (/(garbage|waste|trash|kuppai|குப்பை|pothole|road damage|sadak|theru|street ?light|water leak|pipe leak|puhar|புகார்|complaint)/.test(text))
     return { intent: 'civic' }
   if (/(lpg|gas|cylinder|refill|எரிவாயு|சிலிண்டர்)/.test(text)) return { intent: 'lpg' }
-  if (/(ration|rice|pongal|குடும்ப அட்டை|அரிசி|ரேஷன்)/.test(text)) return { intent: 'ration' }
-  if (/(document|certificate|ஆவணம்|சான்றிதழ்|சான்று)/.test(text)) return { intent: 'documents', scheme }
-  if (/(pension|ஓய்வூதியம்)/.test(text)) return { intent: 'pension' }
-  if (/(scheme|benefit|eligible|eligibility|entitlement|உதவி|திட்டம்|தகுதி|kidaikkum|sarkar)/.test(text))
+  if (/(ration|rice|pongal|arisi|குடும்ப அட்டை|அரிசி|ரேஷன்)/.test(text)) return { intent: 'ration' }
+  if (/(document|certificate|aavanam|ஆவணம்|சான்றிதழ்|சான்று)/.test(text)) return { intent: 'documents', scheme }
+  if (/(pension|oyvudhiyam|ஓய்வூதியம்)/.test(text)) return { intent: 'pension' }
+  if (/(scheme|benefit|eligible|eligibility|entitlement|thittam|udhavi|venum|உதவி|திட்டம்|தகுதி|kidaikkum|sarkar)/.test(text))
     return { intent: 'eligibility', scheme }
   if (/(hi|hello|hey|vanakkam|வணக்கம்)/.test(text)) return { intent: 'greeting' }
   if (scheme) return { intent: 'scheme-detail', scheme }

@@ -11,6 +11,7 @@ import {
   Lock,
   Mail,
   Phone,
+  ShieldCheck,
   UserRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -39,6 +40,7 @@ interface FormState {
   password: string
   confirmPassword: string
   role: Role
+  officerCode: string
   acceptedTerms: boolean
 }
 
@@ -72,6 +74,7 @@ export function RegisterPage() {
     password: '',
     confirmPassword: '',
     role: 'citizen',
+    officerCode: '',
     acceptedTerms: false,
   })
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -95,6 +98,10 @@ export function RegisterPage() {
         return validatePassword(value.password) ?? undefined
       case 'confirmPassword':
         return validatePasswordConfirmation(value.password, value.confirmPassword) ?? undefined
+      case 'officerCode':
+        return value.role === 'officer' && !value.officerCode.trim()
+          ? 'Enter the officer access code from your municipal administrator.'
+          : undefined
       case 'acceptedTerms':
         return value.acceptedTerms ? undefined : 'Accept the terms and privacy notice to continue.'
       default:
@@ -133,6 +140,7 @@ export function RegisterPage() {
       'phone',
       'password',
       'confirmPassword',
+      'officerCode',
       'acceptedTerms',
     ]
     const nextErrors: FieldErrors = {}
@@ -155,6 +163,7 @@ export function RegisterPage() {
         phone: form.phone,
         password: form.password,
         role: form.role,
+        officerCode: form.role === 'officer' ? form.officerCode.trim() : undefined,
       })
       useAppStore.getState().applySession(session)
       toast.success('Account created', {
@@ -283,7 +292,10 @@ export function RegisterPage() {
                     name="role"
                     value={option.value}
                     checked={selected}
-                    onChange={() => update({ role: option.value })}
+                    onChange={() => {
+                      update({ role: option.value })
+                      if (option.value !== 'officer') setErrors((current) => ({ ...current, officerCode: undefined }))
+                    }}
                     className="sr-only"
                   />
                   <span className="flex items-center gap-2">
@@ -299,6 +311,37 @@ export function RegisterPage() {
             })}
           </div>
         </fieldset>
+
+        {form.role === 'officer' ? (
+          <div>
+            <Label htmlFor="officerCode">Officer access code</Label>
+            <div className="relative mt-1.5">
+              <ShieldCheck className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+              <Input
+                id="officerCode"
+                name="officerCode"
+                type="text"
+                autoComplete="off"
+                placeholder="Provided by your municipal administrator"
+                className="pl-10"
+                value={form.officerCode}
+                onChange={(event) => change({ officerCode: event.target.value })}
+                onBlur={() => blur('officerCode')}
+                aria-invalid={Boolean(errors.officerCode)}
+                aria-describedby={errors.officerCode ? 'officer-code-error' : 'officer-code-hint'}
+              />
+            </div>
+            {errors.officerCode ? (
+              <FieldError id="officer-code-error" message={errors.officerCode} />
+            ) : (
+              <p id="officer-code-hint" className="mt-1.5 text-xs text-ink-400">
+                Officer accounts are created by the municipal administrator. Ask your supervisor for
+                the access code. The officer console shows every ward complaint, so this step is
+                checked.
+              </p>
+            )}
+          </div>
+        ) : null}
 
         <div>
           <Label htmlFor="password">Password</Label>

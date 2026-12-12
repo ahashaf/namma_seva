@@ -1,5 +1,14 @@
 import rateLimit from 'express-rate-limit'
 
+const positiveInt = (value, fallback) => {
+  const parsed = Number(value)
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
+}
+
+// Limits can be raised for load tests or a shared office network (see backend/.env.example).
+const AUTH_LIMIT = positiveInt(process.env.AUTH_RATE_LIMIT_MAX, 10)
+const OTP_LIMIT = positiveInt(process.env.OTP_RATE_LIMIT_MAX, 5)
+
 const tooMany = {
   success: false,
   message: 'Too many requests from this device. Please wait a few minutes and try again.',
@@ -22,6 +31,29 @@ export const writeLimiter = rateLimit({
   legacyHeaders: false,
   skip: (req) => req.method === 'GET' || req.method === 'OPTIONS',
   message: tooMany,
+})
+
+/** Sign-in, registration and OTP: slow enough to make password guessing impractical. */
+export const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: AUTH_LIMIT,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many sign-in attempts. Please wait a few minutes and try again.',
+  },
+})
+
+export const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: OTP_LIMIT,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many code requests. Please wait a few minutes before trying again.',
+  },
 })
 
 /** Strictest limit: creating a profile (guards against bulk fake registrations). */

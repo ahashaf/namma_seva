@@ -41,6 +41,12 @@ export function isBackendCitizenId(id: string | undefined | null) {
 
 export const API_ROUTES = {
   health: `${API_BASE_URL}/health`,
+  register: `${API_BASE_URL}/auth/register`,
+  login: `${API_BASE_URL}/auth/login`,
+  logout: `${API_BASE_URL}/auth/logout`,
+  me: `${API_BASE_URL}/auth/me`,
+  otpRequest: `${API_BASE_URL}/auth/otp/request`,
+  otpVerify: `${API_BASE_URL}/auth/otp/verify`,
   citizens: `${API_BASE_URL}/citizens`,
   citizen: (id: string) => `${API_BASE_URL}/citizens/${id}`,
   grievances: `${API_BASE_URL}/grievances`,

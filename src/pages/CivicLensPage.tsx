@@ -72,7 +72,19 @@ function readImageFile(file: File): Promise<string> {
           return
         }
         context.drawImage(image, 0, 0, canvas.width, canvas.height)
-        resolve(canvas.toDataURL('image/jpeg', 0.72))
+
+        // The API accepts a data URL up to 1.5 million characters (~1.1 MB) and a
+        // 2 MB JSON body. Re-encode at lower quality until it fits, so a detailed
+        // photo is never rejected after the citizen has filled in the form.
+        const MAX_DATA_URL_LENGTH = 1_400_000
+        for (const quality of [0.72, 0.55, 0.4]) {
+          const dataUrl = canvas.toDataURL('image/jpeg', quality)
+          if (dataUrl.length <= MAX_DATA_URL_LENGTH) {
+            resolve(dataUrl)
+            return
+          }
+        }
+        reject(new Error('This photo is too detailed to upload. Try a smaller photo.'))
       }
       image.src = String(reader.result)
     }

@@ -21,3 +21,11 @@ export function normalizeIndianMobile(input) {
   // Indian mobile numbers are 10 digits and start with 6, 7, 8 or 9.
   return /^[6-9]\d{9}$/.test(value) ? value : null
 }
+
+/** Hides most of a number: 9876543210 -> +91 ******3210. */
+export function maskPhone(input) {
+  if (typeof input !== 'string') return ''
+  const digits = input.replace(/\D/g, '').slice(-10)
+  if (digits.length !== 10) return '******'
+  return `+91 ******${digits.slice(-4)}`
+}

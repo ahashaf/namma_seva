@@ -43,7 +43,7 @@ export function speechInputSupported() {
   return getRecognition() !== null
 }
 
-export function useVoiceDictation(language: 'en' | 'ta', onText: (text: string) => void) {
+export function useVoiceDictation(language: 'en' | 'ta' | 'tanglish', onText: (text: string) => void) {
   const [listening, setListening] = useState(false)
   const stopRef = useRef<null | (() => void)>(null)
 

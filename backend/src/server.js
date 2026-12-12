@@ -1,22 +1,32 @@
 import { connectDB, disconnectDB } from './config/db.js'
 import { env } from './config/env.js'
 import { createApp } from './app.js'
+import { Account } from './models/Account.js'
 import { Citizen } from './models/Citizen.js'
 import { Counter } from './models/Counter.js'
 import { Grievance } from './models/Grievance.js'
+import { OtpChallenge } from './models/OtpChallenge.js'
 import { ServiceRequest } from './models/ServiceRequest.js'
 
 async function start() {
   await connectDB()
 
-  // Make sure unique indexes (phone, reference, clientRequestId) exist BEFORE taking traffic,
-  // otherwise duplicate protection would silently not be enforced.
-  await Promise.all([Citizen, Grievance, ServiceRequest, Counter].map((model) => model.init()))
+  // Make sure unique indexes (email, phone, reference, clientRequestId) exist BEFORE taking
+  // traffic, otherwise duplicate protection would silently not be enforced.
+  await Promise.all(
+    [Account, Citizen, Grievance, ServiceRequest, Counter, OtpChallenge].map((model) => model.init()),
+  )
   console.log('[db] Indexes ready')
 
   const server = createApp().listen(env.port, () => {
     console.log(`[api] Namma Seva API listening on http://localhost:${env.port}/api`)
     console.log(`[api] Allowed frontend origins: ${env.corsOrigins.join(', ')}`)
+    if (!env.authTokenSecret) {
+      console.warn('[auth] AUTH_TOKEN_SECRET is not set. Sessions will end when the server restarts.')
+    }
+    if (env.otpDevEcho) {
+      console.warn('[auth] OTP_DEV_ECHO is on. Codes are returned in the API response (development only).')
+    }
   })
 
   const shutdown = (signal) => {

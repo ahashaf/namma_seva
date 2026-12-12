@@ -1,7 +1,16 @@
 import { Router } from 'express'
 import mongoose from 'mongoose'
 import { dbState } from '../config/db.js'
-import { registrationLimiter, writeLimiter } from '../middleware/rateLimit.js'
+import { authenticate, requireRole } from '../middleware/auth.js'
+import { authLimiter, otpLimiter, registrationLimiter, writeLimiter } from '../middleware/rateLimit.js'
+import {
+  login,
+  logout,
+  me,
+  register,
+  requestOtp,
+  verifyOtp,
+} from '../controllers/auth.js'
 import {
   createCitizen,
   getCitizen,
@@ -29,23 +38,32 @@ router.get('/health', (_req, res) => {
   })
 })
 
+// Authentication. These are the only routes that accept credentials.
+router.post('/auth/register', authLimiter, register)
+router.post('/auth/login', authLimiter, login)
+router.post('/auth/otp/request', otpLimiter, requestOtp)
+router.post('/auth/otp/verify', otpLimiter, verifyOtp)
+router.get('/auth/me', authenticate, me)
+router.post('/auth/logout', authenticate, logout)
+
 router.use(writeLimiter)
 
-// Citizens (onboarding + profile)
-router.post('/citizens', registrationLimiter, createCitizen)
-router.get('/citizens/:id', getCitizen)
-router.patch('/citizens/:id', updateCitizen)
+// Citizens (onboarding + profile). Readable by the owner, or by an officer.
+router.post('/citizens', registrationLimiter, authenticate, createCitizen)
+router.get('/citizens/:id', authenticate, getCitizen)
+router.patch('/citizens/:id', authenticate, updateCitizen)
 
-// Grievances (Civic Lens + officer console). "/stats" must stay above "/:id".
-router.post('/grievances', createGrievance)
-router.get('/grievances', listGrievances)
-router.get('/grievances/stats', getGrievanceStats)
-router.get('/grievances/:id', getGrievance)
-router.patch('/grievances/:id/status', updateGrievanceStatus)
+// Grievances (Civic Lens + officer console). Citizens only see their own.
+// "/stats" must stay above "/:id".
+router.post('/grievances', authenticate, createGrievance)
+router.get('/grievances', authenticate, listGrievances)
+router.get('/grievances/stats', authenticate, requireRole('officer'), getGrievanceStats)
+router.get('/grievances/:id', authenticate, getGrievance)
+router.patch('/grievances/:id/status', authenticate, updateGrievanceStatus)
 
 // Everyday services (LPG booking, ration issues)
-router.post('/utilities/lpg/bookings', bookLpg)
-router.post('/utilities/ration/issues', reportRation)
-router.get('/utilities/requests', listRequests)
+router.post('/utilities/lpg/bookings', authenticate, requireRole('citizen'), bookLpg)
+router.post('/utilities/ration/issues', authenticate, requireRole('citizen'), reportRation)
+router.get('/utilities/requests', authenticate, listRequests)
 
 export default router

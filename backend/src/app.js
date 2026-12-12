@@ -26,7 +26,7 @@ export function createApp() {
         return callback(new ApiError(403, `Origin ${origin} is not allowed by CORS.`))
       },
       methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Accept'],
+      allowedHeaders: ['Content-Type', 'Accept', 'Authorization'],
       maxAge: 600,
     }),
   )

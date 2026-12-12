@@ -4,7 +4,12 @@
  * Every backend response has the shape `{ success, message, data?, errors? }`.
  * This unwraps `data` on success and throws an `ApiError` with a readable
  * message plus per-field messages on failure, so forms can highlight fields.
+ *
+ * When a session exists, its token is sent as `Authorization: Bearer …`. A 401
+ * on a request that used a token clears the stored session and announces it, so
+ * the app returns to the sign-in screen instead of showing stale data.
  */
+import { clearStoredSession, readStoredToken } from './session-token'
 
 export class ApiError extends Error {
   status: number
@@ -35,6 +40,8 @@ interface RequestOptions {
 const NETWORK_MESSAGE =
   'Could not reach the Namma Seva server. Check your connection and that the backend is running.'
 
+export const SESSION_EXPIRED_EVENT = 'namma-seva:session-expired'
+
 export async function apiRequest<T>(url: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, query, timeoutMs = 20_000 } = options
 
@@ -50,6 +57,7 @@ export async function apiRequest<T>(url: string, options: RequestOptions = {}): 
 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const token = readStoredToken()
 
   let response: Response
   try {
@@ -57,6 +65,7 @@ export async function apiRequest<T>(url: string, options: RequestOptions = {}): 
       method,
       headers: {
         Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -78,6 +87,15 @@ export async function apiRequest<T>(url: string, options: RequestOptions = {}): 
     for (const item of payload?.errors ?? []) {
       if (!(item.field in fieldErrors)) fieldErrors[item.field] = item.message
     }
+
+    // Only a request that carried a token can mean "the session has ended".
+    if (response.status === 401 && token) {
+      clearStoredSession()
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT))
+      }
+    }
+
     throw new ApiError(
       payload?.message ?? `The server returned an unexpected response (${response.status}).`,
       response.status,

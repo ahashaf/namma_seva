@@ -3,7 +3,7 @@
  * future backend. Keep them stable when replacing mocks with real endpoints.
  */
 
-export type Language = 'en' | 'ta'
+export type Language = 'en' | 'ta' | 'tanglish'
 export type Role = 'citizen' | 'officer'
 
 export type StateName =
