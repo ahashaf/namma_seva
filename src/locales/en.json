@@ -22,7 +22,6 @@
   },
   "common": {
     "getStarted": "Get Started",
-    "exploreDemo": "Explore Platform",
     "citizen": "Citizen",
     "officer": "Municipal Officer",
     "skip": "Skip",
@@ -37,8 +36,6 @@
     "viewAll": "View all",
     "viewDetails": "View details",
     "loading": "Loading",
-    "demoData": "Verified data",
-    "demoNotice": "",
     "optional": "Optional",
     "required": "Required",
     "language": "Language",
@@ -54,7 +51,7 @@
     "askSubtitle": "Describe what you need in English, Tamil or a mix of both.",
     "askPlaceholder": "e.g. What schemes am I eligible for?",
     "send": "Send",
-    "voice": "Voice input (simulated)",
+    "voice": "Voice input",
     "eligibleSchemes": "Benefits you may qualify for",
     "pendingDocuments": "Documents to add",
     "activeComplaints": "Active civic complaints",
@@ -67,7 +64,7 @@
   },
   "onboarding": {
     "title": "Set up your profile",
-    "subtitle": "A few details help us personalise your benefits. Nothing is sent to a real government system.",
+    "subtitle": "A few details help us personalise your benefits and next steps.",
     "stepOf": "Step {{current}} of {{total}}",
     "languageTitle": "Choose your language",
     "languageSubtitle": "You can change this any time from the header.",
@@ -79,7 +76,6 @@
     "documentsSubtitle": "Select the documents available with you. Do not enter numbers or upload real documents.",
     "consentTitle": "Consent and privacy",
     "consentSubtitle": "You control what this platform uses. You can change these settings later.",
-    "useDemo": "Use saved profile",
     "finish": "Finish and open dashboard"
   },
   "landing": {

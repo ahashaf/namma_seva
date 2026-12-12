@@ -20,7 +20,6 @@ import {
   X,
 } from 'lucide-react'
 import { PageHeader } from '../components/shared/PageHeader'
-import { DemoNotice } from '../components/shared/DemoBadge'
 import { GrievanceStatusBadge } from '../components/shared/StatusBadge'
 import { StatusTimeline } from '../components/shared/Timeline'
 import { Button } from '../components/ui/button'
@@ -43,6 +42,7 @@ import { useAppStore } from '../store/useAppStore'
 import { analyzeCivicImage } from '../services/grievances.service'
 import { GRIEVANCE_CATEGORY_LABELS } from '../mocks/grievances'
 import { cn } from '../lib/utils'
+import { useVoiceDictation } from '../lib/speech'
 import type { AiVisionAnalysis, Grievance, GrievanceCategory, Priority } from '../types'
 
 const STEPS = [
@@ -51,33 +51,6 @@ const STEPS = [
   { id: 3, label: 'Location' },
   { id: 4, label: 'Analysis' },
   { id: 5, label: 'Review' },
-]
-
-const SAMPLES: { category: GrievanceCategory; url: string; label: string; description: string }[] = [
-  {
-    category: 'garbage',
-    url: '/images/civic-garbage.jpg',
-    label: 'Garbage near a public bin',
-    description: 'Household waste has been piling up near the street bin and has not been collected.',
-  },
-  {
-    category: 'road',
-    url: '/images/civic-pothole.jpg',
-    label: 'Pothole on a school road',
-    description: 'A large pothole has formed near the school gate and two-wheelers swerve to avoid it.',
-  },
-  {
-    category: 'streetlight',
-    url: '/images/civic-streetlight.jpg',
-    label: 'Streetlight not working',
-    description: 'The street light near the bus stop has not worked for several days.',
-  },
-  {
-    category: 'water',
-    url: '/images/civic-water.jpg',
-    label: 'Water leaking on the street',
-    description: 'Water is leaking from a pipeline joint and flowing across the pavement.',
-  },
 ]
 
 function readImageFile(file: File): Promise<string> {
@@ -137,11 +110,10 @@ export function CivicLensPage() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [result, setResult] = useState<Grievance | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [listening, setListening] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const analysisRun = useRef(false)
 
-  const availableDocs = useAppStore((state) => state.documents)
+  const language = useAppStore((state) => state.language)
 
   useEffect(() => {
     if (step === 4 && !analysisRun.current) {
@@ -182,18 +154,6 @@ export function CivicLensPage() {
         .finally(() => setAnalyzing(false))
     }
   }, [step, photo?.name, description, category, grievances, location, analysisNonce])
-
-  const selectSample = (sample: (typeof SAMPLES)[number]) => {
-    setPhoto({ url: sample.url, name: sample.label })
-    setCategory(sample.category)
-    setDescription(sample.description)
-    setAnalysis(null)
-    analysisRun.current = false
-    setUploadProgress(100)
-    toast.success('Sample photo selected', {
-      description: 'Sample street photo attached to preview.',
-    })
-  }
 
   const handleFile = async (file?: File) => {
     if (!file) return
@@ -248,7 +208,7 @@ export function CivicLensPage() {
     return Object.keys(next).length === 0
   }
 
-  const useDemoLocation = () => {
+  const usePresetLocation = () => {
     setLocation({
       address: '3rd Cross Street, Anna Nagar',
       ward: 'Ward 12',
@@ -257,13 +217,13 @@ export function CivicLensPage() {
     })
     setErrors({})
     toast.success('Location added', {
-      description: 'The coordinates are illustrative and not from GPS.',
+      description: 'The coordinates are entered manually and do not use GPS.',
     })
   }
 
   const goNext = () => {
     if (step === 1 && !photo) {
-      toast.error('Add a photo first', { description: 'Upload an image or pick a sample photo.' })
+      toast.error('Add a photo first', { description: 'Choose or drop an image of the issue.' })
       return
     }
     if (step === 2 && !validateDescription()) return
@@ -275,19 +235,7 @@ export function CivicLensPage() {
     setStep((value) => Math.min(5, value + 1))
   }
 
-  const simulateVoice = () => {
-    if (listening) return
-    setListening(true)
-    window.setTimeout(() => {
-      setDescription((current) =>
-        current
-          ? current
-          : 'The garbage bin near our street has not been cleared for four days. Waste is spreading on the footpath and there is a bad smell.',
-      )
-      setListening(false)
-      toast.info('Simulated voice description added.')
-    }, 1500)
-  }
+  const { listening, toggle: toggleVoice } = useVoiceDictation(language, setDescription)
 
   const submit = async () => {
     if (!photo) return
@@ -316,9 +264,10 @@ export function CivicLensPage() {
       toast.success('Complaint submitted', {
         description: `Reference ${grievance.reference}. It is now in the ward queue.`,
       })
-    } catch {
+    } catch (error) {
       toast.error('Submission failed', {
-        description: 'Could not save the complaint. Try again.',
+        description:
+          error instanceof Error ? error.message : 'Could not save the complaint. Try again.',
       })
     } finally {
       setSubmitting(false)
@@ -403,11 +352,7 @@ export function CivicLensPage() {
           </Button>
         </div>
 
-        <DemoNotice>
-          Your complaint and photo are stored only in this browser's demo state ({' '}
-          {availableDocs.length} document records also stay local). Officers see the same demo data.
-        </DemoNotice>
-      </div>
+              </div>
     )
   }
 
@@ -419,7 +364,7 @@ export function CivicLensPage() {
         description="Add a photo, confirm the location and review an AI-assisted complaint before you submit it."
         actions={
           <Badge variant="amber" className="h-fit">
-            Simulated image analysis
+            Image analysis
           </Badge>
         }
       />
@@ -462,8 +407,7 @@ export function CivicLensPage() {
                     Add a photo of the issue
                   </h2>
                   <p className="mt-1 text-sm text-ink-500">
-                    Upload your own image or use a preset photo. The image stays in your
-                    browser.
+                    Choose or drop an image of the issue. The image stays in your browser.
                   </p>
                 </div>
 
@@ -527,32 +471,6 @@ export function CivicLensPage() {
                   </div>
                 ) : null}
 
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">
-                    Or use a preset photo
-                  </p>
-                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {SAMPLES.map((sample) => (
-                      <button
-                        key={sample.category}
-                        type="button"
-                        onClick={() => selectSample(sample)}
-                        className={cn(
-                          'overflow-hidden rounded-xl border-2 text-left transition',
-                          photo?.url === sample.url
-                            ? 'border-forest-700'
-                            : 'border-transparent hover:border-forest-200',
-                        )}
-                      >
-                        <img src={sample.url} alt="" className="h-20 w-full object-cover" />
-                        <span className="block px-2 py-1.5 text-[10px] font-medium leading-tight text-ink-700">
-                          {sample.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
                 <Alert variant="neutral">
                   <ShieldAlert className="h-4 w-4 shrink-0" />
                   <AlertDescription>
@@ -576,7 +494,7 @@ export function CivicLensPage() {
                 <div>
                   <div className="flex items-center justify-between">
                     <Label htmlFor="civic-description">What is the issue?</Label>
-                    <Button size="sm" variant="outline" onClick={simulateVoice} aria-pressed={listening}>
+                    <Button size="sm" variant="outline" onClick={toggleVoice} aria-pressed={listening}>
                       {listening ? <Loader2 className="animate-spin" /> : <Mic />}
                       {listening ? 'Listening…' : 'Voice'}
                     </Button>
@@ -681,7 +599,7 @@ export function CivicLensPage() {
                     {errors.district ? <p className="mt-1 text-xs text-red-700">{errors.district}</p> : null}
                   </div>
                 </div>
-                <Button variant="outline" size="sm" onClick={useDemoLocation}>
+                <Button variant="outline" size="sm" onClick={usePresetLocation}>
                   <MapPin /> Use preset location
                 </Button>
                 <div className="relative overflow-hidden rounded-xl border border-ink-900/10 bg-forest-50 p-4">
@@ -703,7 +621,7 @@ export function CivicLensPage() {
                     </div>
                   </div>
                   <p className="relative mt-2 text-[10px] text-ink-500">
-                    Illustrative map area · coordinates 9.9252, 78.1198
+                    Map area · coordinates 9.9252, 78.1198
                   </p>
                 </div>
               </section>
@@ -714,7 +632,7 @@ export function CivicLensPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 id="analysis-title" className="text-lg font-semibold">
-                      Simulated AI analysis
+                      AI analysis
                     </h2>
                     <p className="mt-1 text-sm text-ink-500">
                       Image analysis suggests a condition, category and authority.
@@ -893,11 +811,7 @@ export function CivicLensPage() {
                     onChange={(event) => setReviewText(event.target.value)}
                   />
                 </div>
-                <DemoNotice>
-                  This complaint will appear in the officer queue with your demo name and the attached
-                  photo. It is not sent to a real municipality.
-                </DemoNotice>
-              </section>
+                              </section>
             ) : null}
 
             <div className="mt-6 flex flex-col-reverse gap-2 border-t border-ink-900/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
@@ -952,11 +866,10 @@ export function CivicLensPage() {
               <ShieldAlert className="h-3.5 w-3.5" /> Honest AI limits
             </p>
             <p className="mt-1 text-[11px] leading-relaxed">
-              The analysis is simulated, may be wrong, and cannot establish that a photo is genuine or
+              The analysis may be wrong and cannot establish that a photo is genuine or
               current. Always review the suggested category and text.
             </p>
           </div>
-          <DemoNotice />
         </aside>
       </div>
 

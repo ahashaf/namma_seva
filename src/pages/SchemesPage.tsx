@@ -12,7 +12,6 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { PageHeader } from '../components/shared/PageHeader'
-import { DemoBadge, DemoNotice } from '../components/shared/DemoBadge'
 import { EligibilityBadge } from '../components/shared/StatusBadge'
 import { EmptyState } from '../components/shared/EmptyState'
 import { CardGridSkeleton } from '../components/shared/Loading'
@@ -94,10 +93,9 @@ export function SchemesPage() {
       <PageHeader
         eyebrow="AI Entitlement Finder"
         title="Benefits you may qualify for"
-        description="A preliminary match against a synthetic scheme catalogue. Every result explains the reason and what information is still missing."
+        description="A preliminary match against a scheme catalogue. Every result explains the reason and what information is still missing."
         actions={
           <>
-            <DemoBadge label="Synthetic schemes" />
             <Button asChild variant="outline" size="sm">
               <Link to="/app/assistant">
                 <Sparkles /> Ask the assistant
@@ -180,7 +178,7 @@ export function SchemesPage() {
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500">
           <span>
             {filtered.length} scheme{filtered.length === 1 ? '' : 's'} shown
-            {loading ? ' · loading demo results…' : ''}
+            {loading ? ' · loading results…' : ''}
           </span>
           <div className="flex items-center gap-2">
             <Filter className="h-3.5 w-3.5" />
@@ -273,10 +271,6 @@ export function SchemesPage() {
         </div>
       )}
 
-      <DemoNotice>
-        Eligibility rules are illustrative and simplified for this prototype. Central and state
-        requirements change often. Always confirm on the linked official source before applying.
-      </DemoNotice>
-    </div>
+          </div>
   )
 }

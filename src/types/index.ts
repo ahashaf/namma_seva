@@ -123,6 +123,9 @@ export interface ConsentSettings {
 export interface CitizenProfile {
   id: string
   name: string
+  /** Account contact details, copied from the signed-in user. */
+  email?: string
+  phone?: string
   age: number | ''
   gender: 'female' | 'male' | 'other' | ''
   state: StateName | ''
@@ -134,7 +137,6 @@ export interface CitizenProfile {
   accessibility: AccessibilitySettings
   notificationPrefs: NotificationPreferences
   onboardingComplete: boolean
-  demo: boolean
 }
 
 /* ------------------------------------------------------------------ */
@@ -201,7 +203,6 @@ export interface Scheme {
   officialSource: { label: string; url: string }
   applicationSteps: string[]
   processingTime: string
-  demo: true
 }
 
 /* ------------------------------------------------------------------ */
@@ -270,6 +271,8 @@ export interface Grievance {
 }
 
 export interface GrievanceDraft {
+  /** One-time idempotency key so a retried submit cannot create a duplicate. */
+  clientRequestId?: string
   category: GrievanceCategory
   title: string
   description: string

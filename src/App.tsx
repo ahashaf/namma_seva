@@ -1,4 +1,3 @@
-import { LoginPage } from './pages/Login'
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
@@ -7,14 +6,17 @@ import i18n from './lib/i18n'
 import { PublicLayout } from './components/layout/PublicLayout'
 import { CitizenLayout } from './components/layout/CitizenLayout'
 import { OfficerLayout } from './components/layout/OfficerLayout'
+import { RequireAuth, RedirectIfAuthenticated } from './components/auth/ProtectedRoute'
 import { LandingPage } from './pages/LandingPage'
+import { LoginPage } from './pages/Login'
+import { RegisterPage } from './pages/RegisterPage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { PageSkeleton } from './components/shared/Loading'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { useAppStore } from './store/useAppStore'
+import { useAuthStore } from './store/useAuthStore'
 
-
-// Citizen screens are split by route; the landing page stays in the initial bundle.
+// Citizen screens are split by route; the landing and auth pages stay in the initial bundle.
 const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })),
 )
@@ -71,6 +73,25 @@ function ScrollToTop() {
 function AppEffects() {
   const language = useAppStore((state) => state.language)
   const accessibility = useAppStore((state) => state.citizen.accessibility)
+  const session = useAuthStore((state) => state.session)
+  const role = useAppStore((state) => state.role)
+  const citizenId = useAppStore((state) => state.citizen.id)
+  const onboardingComplete = useAppStore((state) => state.citizen.onboardingComplete)
+  const syncFromBackend = useAppStore((state) => state.syncFromBackend)
+
+  // Load complaints and service requests from the API when the account changes
+  // and whenever the tab becomes visible again, so officer updates reach citizens.
+  useEffect(() => {
+    void syncFromBackend()
+  }, [syncFromBackend, role, citizenId, onboardingComplete])
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void syncFromBackend()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [syncFromBackend])
 
   useEffect(() => {
     void i18n.changeLanguage(language)
@@ -84,9 +105,15 @@ function AppEffects() {
     root.classList.toggle('reduce-motion', accessibility.reduceMotion)
   }, [accessibility])
 
+  // Signing out must never leave the previous account's data on screen.
+  useEffect(() => {
+    if (!session) useAppStore.getState().clearWorkspace()
+  }, [session])
+
   return null
 }
 
+/** Requires a completed citizen profile on top of a valid session. */
 function RequireProfile({ children }: { children: React.ReactNode }) {
   const onboardingComplete = useAppStore((state) => state.citizen.onboardingComplete)
   if (!onboardingComplete) return <Navigate to="/onboarding" replace />
@@ -99,74 +126,109 @@ export default function App() {
       <AppEffects />
       <ScrollToTop />
       <Suspense fallback={<div className="mx-auto max-w-5xl p-6"><PageSkeleton /></div>}>
-     <Routes>
-  {/* New Namma Seva Login Page */}
-  <Route path="/" element={<LoginPage />} />
+        <Routes>
+          {/* Public marketing site */}
+          <Route element={<PublicLayout />}>
+            <Route index element={<LandingPage />} />
+          </Route>
 
-  {/* Existing public pages */}
-  <Route element={<PublicLayout />}>
-    <Route path="home" element={<LandingPage />} />
-    <Route path="onboarding" element={<OnboardingPage />} />
-  </Route>
-
-        <Route
-          path="/app"
-          element={
-            <RequireProfile>
-              <CitizenLayout />
-            </RequireProfile>
-          }
-        >
-          <Route index element={<Navigate to="/app/dashboard" replace />} />
-          <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="assistant" element={<AssistantPage />} />
-          <Route path="schemes" element={<SchemesPage />} />
-          <Route path="schemes/:schemeId" element={<SchemeDetailPage />} />
-          <Route path="documents" element={<DocumentsPage />} />
-          <Route path="civic" element={<CivicLensPage />} />
-          <Route path="services" element={<ServicesPage />} />
-          <Route path="activity" element={<ActivityPage />} />
-          <Route path="notifications" element={<NotificationsPage />} />
-          <Route path="profile" element={<ProfilePage />} />
-        </Route>
-
-        <Route path="/officer" element={<OfficerLayout />}>
+          {/* Authentication */}
           <Route
-            index
+            path="/login"
             element={
-              <Suspense fallback={<PageSkeleton />}>
-                <OfficerOverviewPage />
-              </Suspense>
+              <RedirectIfAuthenticated>
+                <LoginPage />
+              </RedirectIfAuthenticated>
             }
           />
           <Route
-            path="queue"
+            path="/register"
             element={
-              <Suspense fallback={<PageSkeleton />}>
-                <OfficerQueuePage />
-              </Suspense>
+              <RedirectIfAuthenticated>
+                <RegisterPage />
+              </RedirectIfAuthenticated>
             }
           />
-          <Route
-            path="queue/:grievanceId"
-            element={
-              <Suspense fallback={<PageSkeleton />}>
-                <OfficerComplaintPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="analytics"
-            element={
-              <Suspense fallback={<PageSkeleton />}>
-                <OfficerAnalyticsPage />
-              </Suspense>
-            }
-          />
-        </Route>
 
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+          {/* Citizen profile setup, available to signed-in citizens only */}
+          <Route
+            path="/onboarding"
+            element={
+              <RequireAuth role="citizen">
+                <OnboardingPage />
+              </RequireAuth>
+            }
+          />
+
+          {/* Citizen workspace */}
+          <Route
+            path="/app"
+            element={
+              <RequireAuth role="citizen">
+                <RequireProfile>
+                  <CitizenLayout />
+                </RequireProfile>
+              </RequireAuth>
+            }
+          >
+            <Route index element={<Navigate to="/app/dashboard" replace />} />
+            <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="assistant" element={<AssistantPage />} />
+            <Route path="schemes" element={<SchemesPage />} />
+            <Route path="schemes/:schemeId" element={<SchemeDetailPage />} />
+            <Route path="documents" element={<DocumentsPage />} />
+            <Route path="civic" element={<CivicLensPage />} />
+            <Route path="services" element={<ServicesPage />} />
+            <Route path="activity" element={<ActivityPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="profile" element={<ProfilePage />} />
+          </Route>
+
+          {/* Municipal officer console */}
+          <Route
+            path="/officer"
+            element={
+              <RequireAuth role="officer">
+                <OfficerLayout />
+              </RequireAuth>
+            }
+          >
+            <Route
+              index
+              element={
+                <Suspense fallback={<PageSkeleton />}>
+                  <OfficerOverviewPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="queue"
+              element={
+                <Suspense fallback={<PageSkeleton />}>
+                  <OfficerQueuePage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="queue/:grievanceId"
+              element={
+                <Suspense fallback={<PageSkeleton />}>
+                  <OfficerComplaintPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="analytics"
+              element={
+                <Suspense fallback={<PageSkeleton />}>
+                  <OfficerAnalyticsPage />
+                </Suspense>
+              }
+            />
+          </Route>
+
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </Suspense>
       <Toaster
         position="top-right"

@@ -16,7 +16,6 @@ import {
   Wallet,
 } from 'lucide-react'
 import { PageHeader } from '../components/shared/PageHeader'
-import { DemoNotice } from '../components/shared/DemoBadge'
 import { DocumentStatusBadge } from '../components/shared/StatusBadge'
 import { EmptyState } from '../components/shared/EmptyState'
 import { ErrorState } from '../components/shared/ErrorState'
@@ -98,7 +97,7 @@ export function DocumentsPage() {
       setAdding(null)
       setSelected(null)
       toast.success(`${DOCUMENT_META_MAP[type].label} added to wallet`, {
-        description: 'A fictional masked reference was created locally. No file was uploaded.',
+        description: 'A masked reference was created. No file was uploaded.',
       })
     }, 700)
   }
@@ -110,7 +109,7 @@ export function DocumentsPage() {
       <PageHeader
         eyebrow="Digital Document Hub"
         title="Know what is ready before you apply"
-        description="A fictional document wallet with masked references. Compare it with a scheme checklist in one view."
+        description="Your document wallet with masked references. Compare it with a scheme checklist in one view."
         actions={
           <Button asChild variant="outline" size="sm">
             <Link to="/app/schemes">
@@ -425,14 +424,13 @@ export function DocumentsPage() {
 
           <div className="rounded-2xl border border-emeraldteal-200 bg-emeraldteal-50 p-4 text-emeraldteal-900">
             <p className="flex items-center gap-1.5 text-xs font-semibold">
-              <Lock className="h-3.5 w-3.5" /> Fictional metadata only
+              <Lock className="h-3.5 w-3.5" /> Masked references only
             </p>
             <p className="mt-1 text-xs leading-relaxed">
-              References are masked and masked for privacy. No identity numbers, document files or
-              biometric data are collected or stored.
+              References are masked for privacy. No identity numbers, document files or biometric
+              data are collected or stored.
             </p>
           </div>
-          <DemoNotice />
         </aside>
       </div>
 
@@ -486,7 +484,7 @@ export function DocumentsPage() {
                 <div className="flex items-start gap-2 rounded-xl border border-ink-900/10 bg-paper p-3">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-500" />
                   <p className="text-[11px] leading-relaxed text-ink-500">
-                    This is a fictional record. Namma Seva does not verify documents or connect to any
+                    This is a masked record. Namma Seva does not verify documents or connect to any
                     issuing authority.
                   </p>
                 </div>

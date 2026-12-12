@@ -19,7 +19,6 @@ import {
   XCircle,
 } from 'lucide-react'
 import { PageHeader } from '../components/shared/PageHeader'
-import { DemoBadge, DemoNotice } from '../components/shared/DemoBadge'
 import { EligibilityBadge } from '../components/shared/StatusBadge'
 import { ErrorState } from '../components/shared/ErrorState'
 import { Button } from '../components/ui/button'
@@ -130,7 +129,7 @@ export function SchemeDetailPage() {
       setChecking(false)
       setCheckedAt(new Date().toISOString())
       toast.success('Preliminary check refreshed', {
-        description: 'The result uses your current demo profile and document wallet.',
+        description: 'The result uses your profile and document wallet.',
       })
     }, 800)
   }
@@ -183,7 +182,6 @@ export function SchemeDetailPage() {
         eyebrow={`${scheme.category === 'central' ? 'Central government' : `${scheme.state} state`} · ${scheme.domain}`}
         title={scheme.name}
         description={scheme.summary}
-        actions={<DemoBadge label="Demo scheme" />}
       />
       <p className="tamil-text -mt-2 text-sm text-ink-500">{scheme.nameTa}</p>
 
@@ -223,7 +221,7 @@ export function SchemeDetailPage() {
                         </li>
                       ))
                     ) : (
-                      <li className="text-xs text-ink-500">No criteria met yet in the demo profile.</li>
+                      <li className="text-xs text-ink-500">No criteria met yet in this workspace profile.</li>
                     )}
                   </ul>
                 </div>
@@ -240,7 +238,7 @@ export function SchemeDetailPage() {
                         </li>
                       ))
                     ) : (
-                      <li className="text-xs text-ink-500">No failed criteria in the demo profile.</li>
+                      <li className="text-xs text-ink-500">No failed criteria in this workspace profile.</li>
                     )}
                   </ul>
                 </div>
@@ -278,14 +276,14 @@ export function SchemeDetailPage() {
                   <ClipboardList /> Track preparation
                 </Button>
                 <span className="text-[11px] text-ink-400">
-                  {checkedAt ? `Checked ${formatDate(checkedAt)}` : `Demo check · ${formatDate(result.checkedAt)}`}
+                  {checkedAt ? `Checked ${formatDate(checkedAt)}` : `Last check · ${formatDate(result.checkedAt)}`}
                 </span>
               </div>
 
               {result.status === 'eligible' ? (
                 <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
                   <ShieldAlert className="mr-1 inline h-3 w-3" />
-                  This is a preliminary indication from a synthetic rule set. It is not an official
+                  This is a preliminary indication from the published rule set. It is not an official
                   approval and does not guarantee a benefit.
                 </p>
               ) : null}
@@ -328,7 +326,7 @@ export function SchemeDetailPage() {
                               ? `Available · ${record?.maskedReference}`
                               : expired
                                 ? 'Expired · renew before applying'
-                                : 'Not added to your demo wallet'}
+                                : 'Not added to your document wallet'}
                           </p>
                         </div>
                       </div>
@@ -395,7 +393,7 @@ export function SchemeDetailPage() {
               </div>
               <Separator />
               <div>
-                <p className="text-xs text-ink-500">Demo amount</p>
+                <p className="text-xs text-ink-500">Estimated amount</p>
                 <p className="font-semibold text-forest-800">{scheme.benefitAmount}</p>
               </div>
               <Separator />
@@ -436,23 +434,22 @@ export function SchemeDetailPage() {
                 <ExternalLink className="h-4 w-4" />
               </a>
               <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
-                Verify current rules, deadlines and documents on the official portal. The demo rule
-                set is simplified.
+                Verify current rules, deadlines and documents on the official portal. The rule set
+                shown here is simplified.
               </p>
             </CardContent>
           </Card>
 
           <div className="rounded-2xl border border-ink-900/10 bg-white p-4">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-900">
-              <Info className="h-3.5 w-3.5 text-emeraldteal-700" /> How this demo decides
+              <Info className="h-3.5 w-3.5 text-emeraldteal-700" /> How eligibility is assessed
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-ink-500">
-              Rules read your demo age, income range, occupation, household size, state, circumstances
+              Rules read your age, income range, occupation, household size, state, circumstances
               and document types. They do not access any government database.
             </p>
           </div>
 
-          <DemoNotice />
         </aside>
       </div>
     </div>

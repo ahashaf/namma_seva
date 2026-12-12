@@ -13,7 +13,6 @@ import {
   UserRound,
 } from 'lucide-react'
 import { PageHeader } from '../../components/shared/PageHeader'
-import { DemoNotice } from '../../components/shared/DemoBadge'
 import { GrievanceStatusBadge } from '../../components/shared/StatusBadge'
 import { StatusTimeline } from '../../components/shared/Timeline'
 import { ErrorState } from '../../components/shared/ErrorState'
@@ -357,17 +356,13 @@ export function OfficerComplaintPage() {
                 </span>
               </div>
               <p className="rounded-lg bg-paper p-2.5 text-[11px] leading-relaxed text-ink-500">
-                Routing suggestions are illustrative. Confirm the responsible department using local
+                Routing suggestions are guidance. Confirm the responsible department using local
                 ward rules.
               </p>
             </CardContent>
           </Card>
 
-          <DemoNotice>
-            Officer actions here update the shared local store only. Nothing is sent to a real municipal
-            system or to the citizen's phone.
-          </DemoNotice>
-        </aside>
+                  </aside>
       </div>
 
       <ConfirmDialog

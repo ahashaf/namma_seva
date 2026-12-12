@@ -47,7 +47,7 @@ export async function getScheme(id: string): Promise<Scheme | null> {
 
 /**
  * POST /api/eligibility/check
- * The preliminary assessment runs locally against the demo scheme dataset.
+ * The preliminary assessment runs locally against the scheme catalogue.
  * Server-side policy evaluation can replace `assessScheme` later.
  */
 export async function checkEligibility(input: {

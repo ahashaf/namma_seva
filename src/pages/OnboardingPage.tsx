@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
-  Building2,
   FileCheck2,
   Languages,
-  ShieldCheck,  UserRound,
+  ShieldCheck,
+  UserRound,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../components/ui/button'
@@ -20,8 +20,11 @@ import { Checkbox } from '../components/ui/checkbox'
 import { Switch } from '../components/ui/switch'
 import { Progress } from '../components/ui/progress'
 import { Logo } from '../components/shared/Logo'
-import { DemoNotice } from '../components/shared/DemoBadge'
 import { useAppStore } from '../store/useAppStore'
+import { registerCitizen } from '../services/citizens.service'
+import { ApiError } from '../lib/http'
+import { IS_LIVE_API } from '../lib/api-config'
+import { normalizeIndianMobile, PHONE_ERROR } from '../lib/phone'
 import { EMPTY_CITIZEN, CIRCUMSTANCE_OPTIONS, DISTRICTS_BY_STATE, INCOME_OPTIONS, OCCUPATION_OPTIONS } from '../mocks/citizen'
 import { HUB_DOCUMENTS } from '../mocks/documents'
 import { cn } from '../lib/utils'
@@ -41,16 +44,19 @@ export function OnboardingPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const completeOnboarding = useAppStore((state) => state.completeOnboarding)
-  const startDemo = useAppStore((state) => state.startDemo)
   const existing = useAppStore((state) => state.citizen)
   const language = useAppStore((state) => state.language)
 
   const [step, setStep] = useState(0)
+  const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [form, setForm] = useState<FormState>({
     ...EMPTY_CITIZEN,
+    id: existing.id,
+    name: existing.name,
+    email: existing.email,
+    phone: existing.phone,
     language,
-    name: existing.onboardingComplete ? '' : existing.name,
   })
 
   const districts = useMemo(
@@ -64,8 +70,13 @@ export function OnboardingPage() {
     const next: Record<string, string> = {}
     if (step === 1) {
       if (!form.name.trim() || form.name.trim().length < 2) next.name = 'Enter a name with at least 2 characters.'
-      if (!form.age || Number(form.age) < 1 || Number(form.age) > 120) next.age = 'Enter an age between 1 and 120.'
-      if (!form.gender) next.gender = 'Select an option, or skip this step.'
+      else if (!/^[a-zA-Z\u0B80-\u0BFF\s.'-]+$/.test(form.name.trim())) {
+        next.name = 'Use letters, spaces, hyphens or apostrophes only.'
+      }
+      if (!form.age) next.age = 'Enter your age.'
+      else if (Number(form.age) < 1 || Number(form.age) > 120) next.age = 'Enter an age between 1 and 120.'
+      if (!form.gender) next.gender = 'Select an option.'
+      if (!normalizeIndianMobile(form.phone)) next.phone = PHONE_ERROR
       if (!form.state) next.state = 'Select your state.'
       if (!form.district) next.district = 'Select your district.'
     }
@@ -82,11 +93,41 @@ export function OnboardingPage() {
       setStep((value) => value + 1)
       return
     }
-    completeOnboarding(form)
-    toast.success('Demo profile created', {
-      description: 'Your dashboard is ready. All data stays in this browser.',
-    })
-    navigate('/app/dashboard')
+    void finish()
+  }
+
+  /** Saves the profile (to MongoDB in live mode) and only continues on success. */
+  const finish = async () => {
+    if (saving) return
+    setSaving(true)
+    try {
+      const saved = await registerCitizen({
+        ...form,
+        phone: normalizeIndianMobile(form.phone) ?? form.phone,
+      })
+      completeOnboarding(saved)
+      toast.success('Profile saved', {
+        description: IS_LIVE_API
+          ? 'Your details are saved to your account.'
+          : 'Your personalised dashboard is ready.',
+      })
+      navigate('/app/dashboard', { replace: true })
+    } catch (error) {
+      if (error instanceof ApiError && Object.keys(error.fieldErrors).length > 0) {
+        const fieldErrors: Record<string, string> = {}
+        for (const [field, message] of Object.entries(error.fieldErrors)) {
+          fieldErrors[field.startsWith('consent') ? 'consent' : field] = message
+        }
+        setErrors(fieldErrors)
+        const profileFields = ['name', 'phone', 'age', 'gender', 'state', 'district']
+        if (profileFields.some((field) => field in fieldErrors)) setStep(1)
+      }
+      toast.error('Could not save your profile', {
+        description: error instanceof Error ? error.message : 'Please try again.',
+      })
+    } finally {
+      setSaving(false)
+    }
   }
 
   const skip = () => {
@@ -97,14 +138,6 @@ export function OnboardingPage() {
       return
     }
     next()
-  }
-
-  const enterDemo = (role: 'citizen' | 'officer') => {
-    startDemo(role)
-    toast.success(role === 'officer' ? 'Officer demo ready' : 'Citizen demo ready', {
-      description: 'Loaded the preconfigured demo profile.',
-    })
-    navigate(role === 'officer' ? '/officer' : '/app/dashboard')
   }
 
   const toggleDocument = (type: DocumentType) => {
@@ -156,10 +189,7 @@ export function OnboardingPage() {
 
       <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-8 lg:py-12">
         <div className="mb-6 flex items-center justify-between lg:hidden">
-          <Logo to="/" />
-          <Button variant="ghost" size="sm" onClick={() => enterDemo('citizen')}>
-            Skip to demo
-          </Button>
+          <Logo to="/app/dashboard" />
         </div>
 
         <div className="flex items-center justify-between gap-3">
@@ -168,7 +198,7 @@ export function OnboardingPage() {
             <h1 className="mt-1 text-2xl font-bold text-ink-900">{t('onboarding.title')}</h1>
           </div>
           <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-            <a href="/">Exit</a>
+            <Link to="/">Exit</Link>
           </Button>
         </div>
         <p className="mt-1 text-sm leading-relaxed text-ink-500">{t('onboarding.subtitle')}</p>
@@ -245,12 +275,9 @@ export function OnboardingPage() {
                   </button>
                 ))}
               </div>
-              <div className="mt-5">
-                <DemoNotice>
-                  The demo uses fictional data only. Do not enter a real Aadhaar number or upload a real
-                  government document.
-                </DemoNotice>
-              </div>
+              <p className="mt-5 rounded-xl border border-ink-900/10 bg-paper px-3.5 py-3 text-xs leading-relaxed text-ink-500">
+                You can change your language at any time from the header.
+              </p>
             </section>
           ) : null}
 
@@ -307,13 +334,29 @@ export function OnboardingPage() {
                     onChange={(event) => update({ gender: event.target.value as CitizenProfile['gender'] })}
                     aria-invalid={Boolean(errors.gender)}
                   >
-                    <option value="">Select (optional)</option>
+                    <option value="">Select</option>
                     <option value="female">Female</option>
                     <option value="male">Male</option>
                     <option value="other">Other</option>
                   </Select>
                   {errors.gender ? <p className="mt-1 text-xs text-red-700">{errors.gender}</p> : null}
                 </div>
+              </div>
+              <div>
+                <Label htmlFor="phone">Mobile number</Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  className="mt-1.5"
+                  value={form.phone ?? ''}
+                  readOnly
+                  aria-describedby="phone-hint"
+                  aria-invalid={Boolean(errors.phone)}
+                />
+                <p id="phone-hint" className="mt-1 text-xs text-ink-400">
+                  From your account. Contact support to change it.
+                </p>
+                {errors.phone ? <p className="mt-1 text-xs text-red-700">{errors.phone}</p> : null}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -496,7 +539,7 @@ export function OnboardingPage() {
                 })}
               </div>
               <div className="mt-4 rounded-xl border border-ink-900/10 bg-paper p-4">
-                <p className="text-xs font-semibold text-ink-900">Services available in this demo</p>
+                <p className="text-xs font-semibold text-ink-900">Services in your account</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {['Ration and fair price shop', 'LPG refill booking', 'Civic issue reporting', 'Grievance tracking'].map(
                     (service) => (
@@ -510,14 +553,9 @@ export function OnboardingPage() {
                   )}
                 </div>
                 <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
-                  Service records are preloaded demo data. You can review ration, LPG and complaint
-                  history after onboarding.
+                  Ration, LPG and complaint records appear here as you use each service. No document
+                  number or file is requested.
                 </p>
-              </div>
-              <div className="mt-4">
-                <DemoNotice>
-                  Select only the type of document you hold. No document number or file is requested.
-                </DemoNotice>
               </div>
             </section>
           ) : null}
@@ -544,8 +582,9 @@ export function OnboardingPage() {
                   className="mt-0.5"
                 />
                 <span className="text-sm leading-relaxed text-ink-700">
-                  I understand this is an independent prototype. It uses fictional demo data, does not
-                  connect to government systems, and does not produce official eligibility decisions.
+                  I consent to Namma Seva using these details to personalise scheme, document and
+                  service recommendations. Results are preliminary guidance, not an official
+                  eligibility decision.
                   <span className="mt-1 block text-xs text-ink-500">
                     Required to finish setting up your profile.
                   </span>
@@ -577,7 +616,6 @@ export function OnboardingPage() {
                   }
                 />
               </div>
-              <DemoNotice />
             </section>
           ) : null}
 
@@ -595,21 +633,13 @@ export function OnboardingPage() {
                 </Button>
               ) : null}
             </div>
-            <Button onClick={next} size="lg" className="sm:min-w-[190px]">
-              {step === STEPS.length - 1 ? t('onboarding.finish') : t('common.next')}
+            <Button onClick={next} size="lg" className="sm:min-w-[190px]" disabled={saving}>
+              {saving ? 'Saving…' : step === STEPS.length - 1 ? t('onboarding.finish') : t('common.next')}
               {step === STEPS.length - 1 ? <CheckCircle2 /> : <ArrowRight />}
             </Button>
           </div>
         </div>
 
-        <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:hidden">
-          <Button variant="outline" onClick={() => enterDemo('citizen')}>
-            <UserRound /> Citizen demo
-          </Button>
-          <Button variant="outline" onClick={() => enterDemo('officer')}>
-            <Building2 /> Officer demo
-          </Button>
-        </div>
       </main>
     </div>
   )

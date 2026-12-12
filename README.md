@@ -1,10 +1,10 @@
-# Namma Seva — AI-Powered Citizen Super-App (frontend prototype)
+# Namma Seva — Citizen Services Platform
 
 **One Platform. One Voice. Every Right.**
 
-Namma Seva is a polished, responsive frontend prototype for an Indian civic-tech super-app. It connects citizens to government benefits, document readiness, everyday ration and LPG services, and civic grievance reporting — with a multilingual AI assistant and a connected municipal officer console.
+Namma Seva is a responsive React frontend for an Indian civic-services platform. One account covers government benefit discovery, document readiness, ration and LPG services, and civic complaint reporting — with a multilingual assistant and a connected municipal officer console.
 
-> This is an **independent prototype**. It is not an official government platform and is not affiliated with, endorsed by or connected to any government body. Every scheme, complaint, document, booking and notification is **fictional demo data**. No real Aadhaar number, identity document, biometric, precise GPS location or payment data is collected.
+The app runs in two data modes: **local** (bundled sample data, no server needed) and **live** (the Express + MongoDB API in `backend/`). Authentication is always local — see [section 5](#5-backend-integration).
 
 ---
 
@@ -16,141 +16,156 @@ Requirements: Node.js 20+ and npm.
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # type-check + production build
-npm run preview    # serve the production build
+npm run lint
 ```
 
-Optional environment variables (`.env.local`):
+Optional environment variables (`.env.local`, see `.env.example`):
 
 ```bash
-VITE_API_BASE_URL=/api          # base URL for future backend adapters
-VITE_USE_MOCK_API=true          # false when real endpoints exist
+VITE_API_MODE=local             # local (default) | live
+VITE_API_BASE_URL=/api          # proxied to http://localhost:5000 in dev
 ```
 
-The app runs fully in **mock mode** by default. No secrets or API keys are needed or included.
+### Running with the API
+
+```bash
+npm run backend:install         # once
+cp backend/.env.example backend/.env   # then add your MongoDB Atlas URI
+npm run backend:db:check        # verifies the connection string
+npm run backend:dev             # API on http://localhost:5000
+```
+
+Then set `VITE_API_MODE=live` in `.env.local` and restart `npm run dev`. The dev server proxies `/api` to port 5000 (see `vite.config.ts`). `npm run backend:test` runs the API test suite, which needs no database.
 
 ---
 
-## 2. Demo access
+## 2. Sign-in and registration
 
-| Entry | How |
-| --- | --- |
-| Citizen | Landing page → **Get Started** to build a profile, or **Explore Demo** / “Enter citizen demo” to use the preconfigured profile. |
-| Municipal officer | Landing page → “Enter as officer”, the citizen sidebar → “Open officer console”, or the profile page → demo roles. |
+Two sample accounts are bundled for reviewing both journeys. Both are listed on the sign-in screen and can be filled with one click.
 
-Preconfigured citizen: **Kavitha Raman**, 34, Madurai, Tamil Nadu, priority ration card, no LPG connection. These details produce a useful mix of eligibility states. Demo state is stored in `localStorage` under `namma-seva-demo-v1`; **Profile → Reset all demo data** restores the seed state.
+| Role | Email | Mobile | Password | Lands on |
+| --- | --- | --- | --- | --- |
+| Citizen | `citizen@nammaseva.in` | `9000000001` | `Citizen@123` | `/app/dashboard` |
+| Municipal officer | `officer@nammaseva.in` | `9000000002` | `Officer@123` | `/officer` |
 
-Suggested end-to-end path:
+You can also create a new account on `/register`. A new citizen is routed through `/onboarding` to complete their profile before the dashboard opens; a new officer goes straight to the console. Registered accounts are stored locally so they can sign in again after a reload. New accounts start with an empty workspace — documents, complaints, services and notifications are only populated for the citizen sample account.
 
-1. Dashboard → ask a question or open **Benefit Finder**.
-2. Check **PM Ujjwala** → review the preliminary result and document readiness.
-3. Open **Civic Lens** → use a sample photo or upload one → analyse → submit.
-4. Open **My Activity** → see the new complaint and its timeline.
-5. Switch to the **officer console** → open the complaint → update status → return to the citizen timeline, which shows the change.
+Signing out (sidebar, header menu, or profile page) clears the auth session and the workspace, then returns to `/login`. Every `/app/*` and `/officer/*` route is guarded; signed-out visitors are redirected to the login screen with their destination remembered.
+
+### Auth architecture
+
+```
+src/auth/types.ts                 AuthUser, AuthSession, credentials, AuthError
+src/auth/validation.ts            shared email/phone/password validation
+src/services/auth.service.ts      login, register, logout, requestOTP, verifyOTP, getSession
+src/store/useAuthStore.ts         session state + landingPathFor()
+src/components/auth/               AuthShell, RequireAuth, RedirectIfAuthenticated
+src/auth/useLogout.ts             the single logout path
+```
+
+`auth.service.ts` is the only module that knows how credentials are checked:
+
+- `login(credentials)` — email or mobile + password.
+- `register(input)` — creates the account, rejects duplicate email/phone.
+- `logout()` — clears the persisted session.
+- `getSession()` — restores a session on reload.
+- `requestOTP(phone)` / `verifyOTP({ challengeId, code })` — clearly typed extension points. They currently reject with `otp-not-configured`; wire them to `POST /auth/otp/request` and `/auth/otp/verify` and the login screen needs no structural change.
+
+Passwords in the local account store are kept as salted SHA-256 digests (with a non-cryptographic fallback when Web Crypto is unavailable). This is a local mock, not a security boundary.
 
 ---
 
 ## 3. Feature summary
 
-**Citizen**
-- Public landing page, two-step demo entry (citizen / officer), five-step onboarding with skip and validation.
-- Personalised dashboard with next best actions, AI prompt, recommendations, reminders, complaints and quick access.
-- Multilingual assistant with structured response cards, suggested follow-ups, simulated voice input, image attachment preview, typing state and optional read-aloud.
-- AI Entitlement Finder with search, central/state and domain filters, three assessment states, explanations, missing information, document checklist, save and preparation tracking.
-- Document Hub with masked references, statuses, expiry, scheme dependencies and document-readiness comparison.
-- AI Civic Lens: photo upload/preview, description (voice or text), location, simulated analysis with confidence, editable complaint, confirmation, reference and timeline.
-- Everyday services: ration card, entitlement, shop and reminders; LPG connection, simulated booking, history and official provider link.
-- Action centre with filters, completion/dismiss controls, saved schemes, service requests, reminders and complaint confirm/reopen.
-- Notification centre and profile with household, language, accessibility, notification, privacy and role settings.
-
-**Officer**
-- Overview KPIs, live queue and category/status charts.
-- Filterable, searchable complaint table with duplicate indicators.
-- Complaint detail with photo evidence, mock AI summary, department routing, priority/assignee controls, status updates and audit timeline.
-- Category and resolution analytics with Recharts.
-
-All primary controls and forms work. Empty, loading, error and confirmation states are implemented.
+- **Dashboard** — entitlements at a glance, next actions, saved schemes and recent complaints.
+- **Schemes** — searchable catalogue, eligible / check-eligibility states, saved schemes, official source links.
+- **Documents** — readiness checklist with masked references; no document file is uploaded.
+- **Services** — ration card and LPG connection records, cylinder booking, ration issue reporting, request history.
+- **Civic Lens** — photo-led complaint filing with deterministic local analysis, timeline and resolution confirmation.
+- **Assistant** — bilingual (English / Tamil) guided answers with voice input.
+- **Officer console** — queue with filters, complaint detail, status updates, analytics and CSV export.
 
 ---
 
-## 4. Folder structure
+## 4. Project structure
 
 ```
 src/
-  components/
-    ui/           shadcn-style primitives (button, card, dialog, tabs, select…)
-    layout/       PublicLayout, CitizenLayout, OfficerLayout
-    shared/       logo, badges, page headers, timeline, empty/error/loading, dialogs
-  pages/          route screens, grouped by domain; officer pages in pages/officer/
-                  (feature folders can be extracted here as the team grows)
-  services/       typed async adapters (assistant, schemes, documents, grievances, utilities)
-  mocks/          synthetic schemes, documents, citizens, grievances, actions, services
-  store/          Zustand store with persisted demo state
-  hooks/          useAsyncData
-  lib/            API config, eligibility engine, i18n, mock client, utilities
+  App.tsx         routes and app-level effects
+  auth/           auth types, validation, logout hook
+  components/     layout, shared UI, auth shell, shadcn-style primitives
+  lib/            API config + http client, eligibility engine, i18n, speech, utilities
   locales/        en.json, ta.json
+  mocks/          scheme catalogue and the sample account's records
+  pages/          citizen, officer and auth screens
+  services/       typed adapters (auth, citizens, schemes, documents, grievances, utilities, assistant)
+  store/          Zustand auth and workspace stores
   types/          shared domain interfaces
+backend/          Express 4 + Mongoose 8 API (see backend/README.md)
 ```
 
-Mock data lives outside components. UI components never import mock arrays directly except through typed services and curated demo constants.
-
 ---
 
-## 5. Architecture and integration points
+## 5. Backend integration
 
-Every service returns typed data asynchronously and is deliberately shaped like the future API:
+`backend/` is a self-contained REST API with validation allowlists, CORS restrictions, Helmet, rate limits, idempotent writes and its own test suite. It implements:
 
-| Service function | Future endpoint |
+| Frontend call | Endpoint |
 | --- | --- |
-| `getAssistantReply()` | `POST /api/assistant` |
-| `listSchemes()` | `GET /api/schemes` |
-| `getScheme(id)` | `GET /api/schemes/:id` |
-| `checkEligibility()` | `POST /api/eligibility/check` |
-| `fetchDocumentReadiness()` | `GET /api/documents/readiness` |
-| `analyzeCivicImage()` | `POST /api/civic/analyze` |
+| `registerCitizen()` | `POST /api/citizens` |
+| `fetchCitizen(id)` / `updateCitizenProfile(id)` | `GET` / `PATCH /api/citizens/:id` |
 | `createGrievance()` | `POST /api/grievances` |
-| `listGrievances()` | `GET /api/grievances` |
-| `getGrievance(id)` | `GET /api/grievances/:id` |
+| `listGrievances()` / `getGrievance(id)` | `GET /api/grievances` / `:id` |
 | `patchGrievanceStatus()` | `PATCH /api/grievances/:id/status` |
 | `getOfficerStats()` | `GET /api/grievances/stats` |
-| action store selectors | `GET /api/actions` |
+| `bookCylinder()` | `POST /api/utilities/lpg/bookings` |
+| `reportRationIssue()` | `POST /api/utilities/ration/issues` |
+| `listServiceRequests(id)` | `GET /api/utilities/requests?citizenId=…` |
 
-To connect a backend:
+### Local vs live mode
 
-1. Set `VITE_USE_MOCK_API=false` and `VITE_API_BASE_URL`.
-2. Replace the body of a service function with `fetch(API_ROUTES…)`, keeping the same input/output types.
-3. Keep `src/types/index.ts` and the store contract stable so UI code needs no changes.
+- `local` (default): services resolve bundled data; the workspace lives in `localStorage`.
+- `live`: the adapters above call the API through `src/lib/http.ts`, which unwraps the `{ success, message, data, errors }` envelope and turns `errors` into per-field messages for the onboarding and profile forms.
 
-**AI developers:** all assistant intent handling lives in `src/services/assistant.service.ts`. `AssistantResponse` supports a natural-language reply, structured cards (`scheme`, `checklist`, `grievance`, `service`, `reminder`, `info`), suggestions and a `source` marker. Swap the intent engine for a model call and return the same shape. Never upgrade mock eligibility into an official claim.
+In live mode the workspace store:
 
-**Backend developers:** grievances and officer updates use one shared store, so replacing the store actions with API calls keeps the citizen–officer lifecycle intact. The preliminary eligibility engine is isolated in `src/lib/eligibility.ts`.
+- creates the citizen record on onboarding (`POST /api/citizens`) and stores the returned MongoDB `id`;
+- syncs complaints and service requests on sign-in, on account change and when the tab becomes visible again;
+- keeps grievances and service requests out of `localStorage`, so officer updates are not masked by stale local copies;
+- uses `citizen-demo` for the sample citizen, the only non-ObjectId id the API accepts;
+- sends an idempotency key (`clientRequestId`) with each complaint, booking and ration report, so retries cannot create duplicates.
 
-### API configuration
+### Not implemented by the API
 
-See `src/lib/api-config.ts`. Endpoint constants, the base URL and the mock-mode flag are centralised there.
+- **Authentication.** The backend has no `/auth` endpoints, so sign-in, registration and OTP stay in `auth.service.ts`. Passwords are not sent to or stored by the API. Adding real auth means adding token issuance to the API and replacing `auth.service.ts`; route guards and pages need no changes.
+- **Scheme catalogue, eligibility rules, document readiness, assistant and image analysis.** These continue to resolve locally; `API_ROUTES` already names the paths they should use.
+- **Ration card and LPG connection records.** Only requests (bookings, issues) are stored; entitlement details come from the bundled sample for the sample citizen.
+
+The workspace store persists under `namma-seva-workspace-v1`; the auth session persists under `namma-seva:session:v1`. Both are local to the browser.
 
 ---
 
-## 6. Product safeguards in the UI
+## 6. Product safeguards
 
-- All scheme results are labelled **preliminary**; the app never claims official approval.
-- Scheme rules are illustrative, and each detail page links to the official source for verification.
-- Civic Lens states that image analysis identifies visible conditions and does **not** establish photo authenticity.
-- Demo badges and notices identify simulated transactions, balances and bookings.
-- Documents use fictional masked references only; uploads stay in the browser and are resized locally.
-- The footer disclaimer states the prototype is independent of government.
+- Eligibility results are described as preliminary; the app never claims official approval.
+- Scheme pages link to the official source for verification.
+- Civic Lens states that image analysis identifies visible conditions and does not establish photo authenticity.
+- Documents use masked references only; no document file or Aadhaar number is requested.
+- Voice input uses the browser's own speech recognition and is disabled gracefully when unsupported.
 
 ---
 
 ## 7. Tech stack
 
-React 19, Vite, TypeScript, Tailwind CSS, shadcn-style Radix primitives, Lucide icons, React Router, Zustand (persisted), i18next / react-i18next, Recharts, Sonner toasts.
+React 19, Vite, TypeScript, Tailwind CSS, shadcn-style Radix primitives, Lucide icons, React Router, Zustand, i18next / react-i18next, Recharts, Sonner toasts. API: Express 4, Mongoose 8, MongoDB Atlas.
 
 ---
 
 ## 8. Known limitations
 
-- No backend, authentication, AI inference or government integration is implemented.
-- Eligibility rules and the scheme catalogue are simplified synthetic samples.
+- Authentication is local; the API trusts the citizen id it is given and has no accounts, tokens or authorisation checks.
+- The scheme catalogue, eligibility rules and utility records are simplified and must be verified against official sources.
 - Tamil and Tanglish coverage is partial: navigation, dashboard, onboarding, key labels and assistant replies are localised; detailed scheme copy remains English.
-- Voice input, read-aloud and image analysis are simulated or browser-dependent.
-- Uploaded civic photos are stored as compressed data URLs in local demo state; clearing browser data removes them.
+- Uploaded civic photos are stored as compressed data URLs. In live mode they are sent to the API (2 MB body limit); in local mode they stay in browser storage.
+- Phone OTP sign-in is implemented in the auth service as an extension point but not enabled in the UI.
+- Live mode requires a MongoDB Atlas database; no seed script is provided, so a fresh database starts with an empty officer queue.

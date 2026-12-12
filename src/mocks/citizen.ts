@@ -1,9 +1,11 @@
 import type { CitizenProfile } from '../types'
-import { demoDocumentTypes } from './documents'
+import { sampleDocumentTypes } from './documents'
 
-export const DEMO_CITIZEN: CitizenProfile = {
+export const SAMPLE_CITIZEN: CitizenProfile = {
   id: 'citizen-demo',
   name: 'Kavitha Raman',
+  email: 'citizen@nammaseva.in',
+  phone: '9000000001',
   age: 34,
   gender: 'female',
   state: 'Tamil Nadu',
@@ -15,7 +17,7 @@ export const DEMO_CITIZEN: CitizenProfile = {
     householdSize: 4,
     circumstances: ['bpl-card', 'no-lpg-connection'],
   },
-  documents: demoDocumentTypes(),
+  documents: sampleDocumentTypes(),
   consent: {
     dataUseAccepted: true,
     analyticsOptIn: false,
@@ -35,7 +37,6 @@ export const DEMO_CITIZEN: CitizenProfile = {
     grievances: true,
   },
   onboardingComplete: true,
-  demo: true,
 }
 
 export const EMPTY_CITIZEN: CitizenProfile = {
@@ -71,7 +72,6 @@ export const EMPTY_CITIZEN: CitizenProfile = {
     grievances: true,
   },
   onboardingComplete: false,
-  demo: false,
 }
 
 export const DISTRICTS_BY_STATE: Record<string, string[]> = {

@@ -16,7 +16,7 @@ export function NotFoundPage() {
         <p className="eyebrow mt-5">404</p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink-900">This page does not exist</h1>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-500">
-          The link may be old, or the page may not be part of the Namma Seva prototype. Return to the
+          The link may be old, or the page may have moved. Return to the
           landing page or open the citizen dashboard.
         </p>
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">

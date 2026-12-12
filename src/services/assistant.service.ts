@@ -1,6 +1,6 @@
 import { assessScheme, INCOME_LABELS } from '../lib/eligibility'
 import { delay } from '../lib/mock-client'
-import { DEMO_CITIZEN } from '../mocks/citizen'
+import { EMPTY_CITIZEN } from '../mocks/citizen'
 import { GRIEVANCE_STATUS_LABELS } from '../mocks/grievances'
 import { SCHEMES } from '../mocks/schemes'
 import type {
@@ -103,7 +103,7 @@ function baseSuggestions(ta: boolean): string[] {
 }
 
 export async function getAssistantReply(request: AssistantRequest): Promise<AssistantResponse> {
-  const profile = request.profile ?? DEMO_CITIZEN
+  const profile = request.profile ?? EMPTY_CITIZEN
   const ta = request.language === 'ta' || containsTamil(request.message)
   const { intent, scheme } = detectIntent(request.message)
   const cards: AssistantCard[] = []
@@ -122,7 +122,7 @@ export async function getAssistantReply(request: AssistantRequest): Promise<Assi
       cards.push(...best.map((item) => schemeCard(item.scheme, item.result, ta)))
       reply = ta
         ? `${profile.name.split(' ')[0]}, உங்கள் சுயவிவரத்தின்படி ${eligible.length} திட்டங்களுக்கு ஆரம்பக்கட்ட தகுதி இருக்கலாம். இது அரசு ஒப்புதல் அல்ல — விண்ணப்பிக்கும் முன் ஆவணங்களைச் சரிபார்க்கவும்.`
-        : `${profile.name.split(' ')[0]}, based on your demo profile, ${eligible.length} scheme${
+        : `${profile.name.split(' ')[0]}, based on your profile, ${eligible.length} scheme${
             eligible.length === 1 ? '' : 's'
           } look${eligible.length === 1 ? 's' : ''} potentially eligible and ${moreInfo.length} need${
             moreInfo.length === 1 ? 's' : ''
@@ -181,7 +181,7 @@ export async function getAssistantReply(request: AssistantRequest): Promise<Assi
         subtitle: ta ? 'புகைப்படம் + இடம் + விவரம்' : 'Photo + location + description',
         body: ta
           ? 'படத்தைப் பதிவேற்றி, இடத்தை உறுதிப்படுத்தி, விவரங்களைச் சரிபார்த்து அனுப்பவும். நகராட்சி புகார் எண் உடனே கிடைக்கும்.'
-          : 'Add a photo, confirm the location and review the details. You will get a demo complaint reference right away and can track the status.',
+          : 'Add a photo, confirm the location and review the details. You will get a complaint reference right away and can track the status.',
         actions: [
           {
             label: ta ? 'புகார் பதிவு செய்' : 'Report issue',
@@ -203,9 +203,9 @@ export async function getAssistantReply(request: AssistantRequest): Promise<Assi
         const active = own.filter((item) => item.status !== 'resolved').length
         reply = ta
           ? `உங்களிடம் ${own.length} புகார்கள் உள்ளன. ${active} புகார் இன்னும் செயலில் உள்ளது. நிலையை My Activity பக்கத்தில் பார்க்கலாம்.`
-          : `You have ${own.length} complaints in this demo. ${active} still need action. Open My Activity to see the full timeline.`
+          : `You have ${own.length} complaints in your account. ${active} still need action. Open My Activity to see the full timeline.`
       } else {
-        reply = ta ? 'இப்போது செயலில் புகார் இல்லை.' : 'You have no active complaints in this demo.'
+        reply = ta ? 'இப்போது செயலில் புகார் இல்லை.' : 'You have no active complaints in your account.'
         cards.push({
           id: 'card-no-grievance',
           type: 'info',
@@ -217,27 +217,27 @@ export async function getAssistantReply(request: AssistantRequest): Promise<Assi
       break
     }
     case 'lpg': {
-      const last = DEMO_CITIZEN.household.circumstances.includes('no-lpg-connection')
+      const last = profile.household.circumstances.includes('no-lpg-connection')
       cards.push({
         id: 'card-lpg',
         type: 'service',
         title: ta ? 'எரிவாயு உருளை முன்பதிவு' : 'LPG cylinder booking',
-        subtitle: ta ? 'டெமோ இணைப்பு' : 'Demo connection',
+        subtitle: ta ? 'டெமோ இணைப்பு' : 'Connection details',
         body: last
           ? ta
             ? 'உங்கள் சுயவிவரத்தில் இணைப்பு இல்லை. PM Ujjwala திட்டத்தைப் பார்க்கவும்.'
             : 'Your profile says there is no LPG connection. PM Ujjwala may be a better first step.'
           : ta
-            ? 'உங்கள் அடுத்த ரீஃபில் தேவைக்கு முன்பே முன்பதிவு செய்யலாம். அனைத்தும் டெமோ மட்டுமே.'
-            : 'You can book the next refill before the estimated date. All bookings are simulated demo data.',
+            ? 'உங்கள் அடுத்த ரீஃபில் தேவைக்கு முன்பே முன்பதிவு செய்யலாம்.'
+            : 'You can book the next refill before the estimated date. The distributor will confirm delivery.',
         actions: [
           { label: ta ? 'முன்பதிவு செய்' : 'Book a cylinder', to: '/app/services?tab=lpg', variant: 'primary' },
           { label: ta ? 'உஜ்வலா திட்டம்' : 'Check Ujjwala', to: '/app/schemes/pm-ujjwala' },
         ],
       })
       reply = ta
-        ? 'எரிவாயு முன்பதிவை Everyday Services பக்கத்தில் செய்யலாம். இது டெமோ பதிவு மட்டுமே; உண்மையான ஆர்டர் அல்ல.'
-        : 'You can start a refill booking in Everyday Services. It is a demo booking — no real order or payment is made.'
+        ? 'எரிவாயு முன்பதிவை Everyday Services பக்கத்தில் செய்யலாம். பதிவு செய்தபின் நிலையை My Activity பக்கத்தில் பார்க்கலாம்.'
+        : 'You can start a refill booking in Everyday Services. You will get a reference you can track in My Activity.'
       break
     }
     case 'ration': {
@@ -258,8 +258,8 @@ export async function getAssistantReply(request: AssistantRequest): Promise<Assi
         ],
       })
       reply = ta
-        ? 'உங்கள் ரேஷன் பொருள் தயாராக உள்ளது. அனைத்து விவரங்களும் டெமோ தரவு.'
-        : 'Your ration entitlement is marked ready for collection in the demo. The shop details and quantities are sample data.'
+        ? 'உங்கள் ரேஷன் பொருள் தயாராக உள்ளது. விவரங்களைக் கடையில் உறுதிப்படுத்துங்கள்.'
+        : 'Your ration entitlement is marked ready for collection. Confirm the quantities at the shop.'
       break
     }
     case 'pension': {

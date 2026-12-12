@@ -23,7 +23,6 @@ import {
   YAxis,
 } from 'recharts'
 import { PageHeader } from '../../components/shared/PageHeader'
-import { DemoNotice } from '../../components/shared/DemoBadge'
 import { StatCard } from '../../components/shared/StatCard'
 import { GrievanceStatusBadge } from '../../components/shared/StatusBadge'
 import { ErrorState } from '../../components/shared/ErrorState'
@@ -74,7 +73,7 @@ export function OfficerOverviewPage() {
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Open complaints" value={stats.open} icon={ClipboardList} tone="amber" hint={`${stats.total} total in the demo`} />
+          <StatCard label="Open complaints" value={stats.open} icon={ClipboardList} tone="amber" hint={`${stats.total} total in this workspace`} />
           <StatCard label="High priority" value={stats.highPriority} icon={AlertTriangle} tone="red" hint="Open and high priority" />
           <StatCard label="Resolved" value={stats.resolved} icon={CheckCircle2} tone="green" hint="Confirmed or closed by officer" />
           <StatCard label="Avg. resolution" value={`${stats.avgResolutionDays} days`} icon={Clock} tone="teal" hint="From submission to resolved" />
@@ -226,10 +225,6 @@ export function OfficerOverviewPage() {
         </Card>
       </div>
 
-      <DemoNotice>
-        Officer console figures are computed from local demo data. No real municipal complaint system,
-        GIS database or department API is connected.
-      </DemoNotice>
-    </div>
+          </div>
   )
 }
