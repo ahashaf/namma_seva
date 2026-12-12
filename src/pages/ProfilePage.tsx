@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   Accessibility,
@@ -38,7 +37,6 @@ import type {
 } from '../types'
 
 export function ProfilePage() {
-  const navigate = useNavigate()
   const citizen = useAppStore((state) => state.citizen)
   const language = useAppStore((state) => state.language)
   const documents = useAppStore((state) => state.documents)
@@ -471,7 +469,7 @@ export function ProfilePage() {
                 variant="outline"
                 size="sm"
                 className="w-full justify-start"
-                onClick={() => navigate('/onboarding')}
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               >
                 <NotebookPen /> Update profile details
               </Button>
