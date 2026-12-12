@@ -70,7 +70,7 @@ export function OnboardingPage() {
       if (!form.district) next.district = 'Select your district.'
     }
     if (step === 4 && !form.consent.dataUseAccepted) {
-      next.consent = 'Accept the demo data use notice to finish.'
+      next.consent = 'Accept the privacy notice to finish.'
     }
     setErrors(next)
     return Object.keys(next).length === 0
@@ -547,7 +547,7 @@ export function OnboardingPage() {
                   I understand this is an independent prototype. It uses fictional demo data, does not
                   connect to government systems, and does not produce official eligibility decisions.
                   <span className="mt-1 block text-xs text-ink-500">
-                    Required to finish the demo profile.
+                    Required to finish setting up your profile.
                   </span>
                 </span>
               </label>
@@ -563,14 +563,14 @@ export function OnboardingPage() {
                   }
                 />
                 <SettingRow
-                  title="Help improve this prototype"
+                  title="Help improve this platform"
                   description="Anonymous interaction counts only. Off by default."
                   checked={form.consent.analyticsOptIn}
                   onChange={(checked) => update({ consent: { ...form.consent, analyticsOptIn: checked } })}
                 />
                 <SettingRow
                   title="Read assistant replies aloud"
-                  description="Uses your browser's speech option in this demo."
+                  description="Uses your browser's built-in speech option."
                   checked={form.accessibility.voiceReadAloud}
                   onChange={(checked) =>
                     update({ accessibility: { ...form.accessibility, voiceReadAloud: checked } })
