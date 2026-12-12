@@ -1,3 +1,4 @@
+import { LoginPage } from './pages/Login'
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
@@ -11,6 +12,7 @@ import { OnboardingPage } from './pages/OnboardingPage'
 import { PageSkeleton } from './components/shared/Loading'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { useAppStore } from './store/useAppStore'
+
 
 // Citizen screens are split by route; the landing page stays in the initial bundle.
 const DashboardPage = lazy(() =>
@@ -97,11 +99,15 @@ export default function App() {
       <AppEffects />
       <ScrollToTop />
       <Suspense fallback={<div className="mx-auto max-w-5xl p-6"><PageSkeleton /></div>}>
-      <Routes>
-        <Route element={<PublicLayout />}>
-          <Route index element={<LandingPage />} />
-          <Route path="onboarding" element={<OnboardingPage />} />
-        </Route>
+     <Routes>
+  {/* New Namma Seva Login Page */}
+  <Route path="/" element={<LoginPage />} />
+
+  {/* Existing public pages */}
+  <Route element={<PublicLayout />}>
+    <Route path="home" element={<LandingPage />} />
+    <Route path="onboarding" element={<OnboardingPage />} />
+  </Route>
 
         <Route
           path="/app"
