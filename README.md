@@ -4,7 +4,7 @@
 
 Namma Seva is a responsive React frontend for an Indian civic-services platform. One account covers government benefit discovery, document readiness, ration and LPG services, and civic complaint reporting — with a multilingual assistant and a connected municipal officer console.
 
-The app runs in two data modes: **local** (bundled sample data, no server needed) and **live** (the Express + MongoDB API in `backend/`). Authentication is always local — see [section 5](#5-backend-integration).
+The app uses the Express + MongoDB API in `backend/` for accounts, profiles and records. A **local** sample-data mode (bundled data, no server) remains for demos, but authentication and registration always need the API. See [section 5](#5-backend-integration).
 
 ---
 
@@ -22,9 +22,11 @@ npm run lint
 Optional environment variables (`.env.local`, see `.env.example`):
 
 ```bash
-VITE_API_MODE=local             # local (default) | live
+VITE_API_MODE=live              # live (default) | local demo
 VITE_API_BASE_URL=/api          # proxied to http://localhost:5000 in dev
 ```
+
+`VITE_API_MODE` defaults to `live`, so a fresh clone talks to the API. Set it to `local` only for an offline demo.
 
 ### Running with the API
 
@@ -36,7 +38,7 @@ npm run backend:db:seed         # creates the sample officer, citizen and compla
 npm run backend:dev             # API on http://localhost:5000
 ```
 
-Then set `VITE_API_MODE=live` in `.env.local` and restart `npm run dev`. The dev server proxies `/api` to port 5000 (see `vite.config.ts`). `npm run backend:test` runs the API test suite, which needs no database.
+Restart `npm run dev` after starting the API. The dev server proxies `/api` to port 5000 (see `vite.config.ts`). `npm run backend:test` runs the API test suite, which needs no database.
 
 ---
 
@@ -49,7 +51,7 @@ Two sample accounts are bundled for reviewing both journeys. Both are listed on 
 | Citizen | `citizen@nammaseva.in` | `9000000001` | `Citizen@123` | `/app/dashboard` |
 | Municipal officer | `officer@nammaseva.in` | `9000000002` | `Officer@123` | `/officer` |
 
-You can also create a new account on `/register`. A new citizen is routed through `/onboarding` to complete their profile before the dashboard opens; a new officer goes straight to the console. Registered accounts are stored locally so they can sign in again after a reload. New accounts start with an empty workspace — documents, complaints, services and notifications are only populated for the citizen sample account.
+You can also create a new account on `/register`. A new citizen is routed through `/onboarding` to complete their profile before the dashboard opens; a new officer goes straight to the console. The account is saved in MongoDB (with a scrypt password hash) and the onboarding profile is linked to it, so both survive a reload and a new sign-in. New accounts start with an empty workspace — documents, complaints, services and notifications are only populated for the citizen sample account.
 
 Signing out (sidebar, header menu, or profile page) clears the auth session and the workspace, then returns to `/login`. Every `/app/*` and `/officer/*` route is guarded; signed-out visitors are redirected to the login screen with their destination remembered.
 
@@ -180,7 +182,7 @@ React 19, Vite, TypeScript, Tailwind CSS, shadcn-style Radix primitives, Lucide 
 
 ## 8. Known limitations
 
-- **Local mode is still a demo.** With `VITE_API_MODE=local` there is no server: sample accounts are checked in the browser and there are no tokens or server-side role checks. Use **live** mode for real accounts.
+- **Local mode is a demo.** With `VITE_API_MODE=local` there is no server: only the two sample accounts work, they are checked in the browser, and there are no tokens or server-side role checks. Registration is disabled in this mode. Leave the default (`live`) for real accounts.
 - **No SMS gateway.** The API creates and checks real OTP challenges (hashed, 5-minute expiry, 5 attempts), but nothing is sent. In development `OTP_DEV_ECHO=true` returns the code in the response and the API logs it; before production, connect an SMS provider and set `OTP_DEV_ECHO=false`.
 - **No password reset.** "Forgot password?" explains this on screen. An administrator must reset a password with the seed script (`SEED_RESET_PASSWORDS=true`) until a reset flow exists.
 - **Scheme details are examples.** Official links were checked on 12 December 2026 (two dead Tamil Nadu links were replaced), but eligibility rules, amounts and processing times must still be confirmed on the official page. The app says so on every result.
@@ -188,3 +190,22 @@ React 19, Vite, TypeScript, Tailwind CSS, shadcn-style Radix primitives, Lucide 
 - **Uploaded civic photos are stored as compressed data URLs.** The browser resizes to 900 px and lowers the JPEG quality until the data URL fits; the API accepts up to ~1.5 million characters (~1.1 MB) inside a 2 MB body. There is no object storage, so very large photo collections should move to S3 or similar.
 - **A fresh Atlas database is empty until you seed it.** Run `npm run backend:db:seed` to create the sample officer, citizen, four complaints and two service requests. Officer accounts otherwise need `OFFICER_SIGNUP_CODE`.
 - **Session storage is the browser.** Tokens last 12 hours by default (`AUTH_TOKEN_TTL_MINUTES`) and are revoked on logout; there is no multi-device session list.
+
+---
+
+## 9. Deployment
+
+Frontend (Vercel):
+
+1. Import the `namma_seva` folder as the project root.
+2. Set `VITE_API_MODE=live` and `VITE_API_BASE_URL=https://<your-api-host>/api` in the Vercel project settings.
+3. Deploy. `vercel.json` sends every route to `index.html`, so a reload on `/app/dashboard` works.
+
+API (Render, Railway, Fly.io or a VPS):
+
+1. Set `MONGODB_URI`, `AUTH_TOKEN_SECRET` (32+ characters), `NODE_ENV=production` and `TRUST_PROXY=1`.
+2. Set `CORS_ORIGINS` to the deployed frontend origin, for example `https://namma-seva.vercel.app`.
+3. Set `OTP_DEV_ECHO=false` and connect an SMS provider before real users sign in with OTP.
+4. Start with `npm start` in `backend/`.
+
+Environment files are git-ignored. Never put database credentials in a `VITE_*` variable: those values are bundled into the browser.

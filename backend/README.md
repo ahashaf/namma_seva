@@ -71,7 +71,7 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
-`.env.development` (repo root) already sets `VITE_API_BASE_URL=http://localhost:5000/api` and `VITE_USE_MOCK_API=false`, so the UI talks to this API automatically.
+The UI uses this API by default (`VITE_API_MODE` defaults to `live`) and calls `/api`, which the Vite dev server proxies to port 5000.
 
 ### Verify the database connection
 
@@ -103,7 +103,7 @@ After submitting the onboarding form in the UI, open **Atlas → Browse Collecti
 
 `backend/.env` is git-ignored. Credentials exist **only** here — never in frontend code or `VITE_*` variables (those are bundled into the browser).
 
-Frontend variables (repo root `.env.development` / `.env.example`): `VITE_API_BASE_URL`, `VITE_USE_MOCK_API`. To return to the original offline demo set `VITE_USE_MOCK_API=true`. For a **production build**, set both variables in your hosting environment, because `.env.development` is only read by `npm run dev`.
+Frontend variables (repo root `.env.local` / `.env.example`): `VITE_API_MODE` (`live` by default; `local` for the offline demo) and `VITE_API_BASE_URL`. For a **production build** set both in the hosting environment, because `.env*` files are git-ignored. Point `VITE_API_BASE_URL` at the deployed API, for example `https://your-api.example.com/api`, and add the frontend origin to `CORS_ORIGINS` in `backend/.env`.
 
 ---
 

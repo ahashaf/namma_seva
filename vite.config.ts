@@ -13,7 +13,7 @@ export default defineConfig({
   server: {
     ...(allowedHosts.length ? { allowedHosts } : {}),
     proxy: {
-      // The Express API in backend/ runs on 5000. Set VITE_API_MODE=live to use it.
+      // The Express API in backend/ runs on 5000. Live mode (the default) uses it.
       '/api': {
         target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:5000',
         changeOrigin: true,

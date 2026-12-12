@@ -14,6 +14,7 @@ import mongoose from 'mongoose'
 import { connectDB, disconnectDB } from '../src/config/db.js'
 import { Account } from '../src/models/Account.js'
 import { Citizen } from '../src/models/Citizen.js'
+import { Counter } from '../src/models/Counter.js'
 import { Grievance } from '../src/models/Grievance.js'
 import { ServiceRequest } from '../src/models/ServiceRequest.js'
 import { hashPassword } from '../src/services/password.js'
@@ -278,9 +279,37 @@ async function upsertServiceRequests(citizen) {
   return created
 }
 
+/**
+ * Seeded records already own reference numbers (NS-GRV-1001…1004, LPG-1001, RAT-1001).
+ * Move each counter past the highest stored number, otherwise the next live request
+ * builds a reference that is already taken and fails with a duplicate-key error.
+ */
+async function syncCounters() {
+  const plan = [
+    { counter: 'grievance', model: Grievance, prefix: 'NS-GRV-' },
+    { counter: 'LPG', model: ServiceRequest, prefix: 'LPG-' },
+    { counter: 'RAT', model: ServiceRequest, prefix: 'RAT-' },
+  ]
+
+  for (const { counter, model, prefix } of plan) {
+    const docs = await model
+      .find({ reference: new RegExp(`^${prefix}\\d+$`) })
+      .select('reference')
+      .lean()
+    let highest = 0
+    for (const doc of docs) {
+      const digits = Number(String(doc.reference).slice(prefix.length))
+      if (Number.isFinite(digits)) highest = Math.max(highest, digits - 1000)
+    }
+    if (highest <= 0) continue
+    await Counter.updateOne({ _id: counter }, { $max: { seq: highest } }, { upsert: true })
+    console.log(`  counter ${counter.padEnd(9)} now at ${highest}`)
+  }
+}
+
 async function main() {
   await connectDB()
-  await Promise.all([Account, Citizen, Grievance, ServiceRequest].map((model) => model.init()))
+  await Promise.all([Account, Citizen, Grievance, ServiceRequest, Counter].map((model) => model.init()))
 
   const citizenProfile = await upsertCitizenProfile()
 
@@ -300,13 +329,14 @@ async function main() {
 
   const grievancesCreated = await upsertGrievances(citizenProfile)
   const requestsCreated = await upsertServiceRequests(citizenProfile)
+  await syncCounters()
 
   console.log('\nSeed complete')
   console.log(`  citizen profile  ${citizenProfile._id} (${CITIZEN.phone})`)
   console.log(`  citizen account  ${CITIZEN.email}`)
   console.log(`  officer account  ${OFFICER.email}`)
   console.log(`  complaints       ${grievancesCreated} created, ${GRIEVANCES.length - grievancesCreated} already present`)
-  console.log(`  service requests ${requestsCreated} created, 2 already present`)
+  console.log(`  service requests ${requestsCreated} created, ${2 - requestsCreated} already present`)
   if (process.env.SEED_RESET_PASSWORDS !== 'true') {
     console.log('\nExisting accounts keep their passwords. Set SEED_RESET_PASSWORDS=true to reset the sample ones.')
   }

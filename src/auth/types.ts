@@ -4,8 +4,9 @@ import type { Role } from '../types'
  * Auth domain models.
  *
  * These types are the contract between the UI and the auth service. In live
- * mode the service calls the API (`POST /auth/…`); in local mode it uses the
- * bundled sample accounts. Either way, no screen needs to change.
+ * mode (the default) the service calls the API (`POST /auth/…`); the explicit
+ * local demo mode only accepts the bundled sample accounts. No screen needs to
+ * change.
  */
 
 export interface AuthUser {
@@ -78,4 +79,3 @@ export class AuthError extends Error {
 }
 
 export const AUTH_TOKEN_STORAGE_KEY = 'namma-seva:session:v1'
-export const AUTH_USERS_STORAGE_KEY = 'namma-seva:accounts:v1'

@@ -2,13 +2,16 @@
  * Central API configuration.
  *
  * Two data modes are supported:
- * - `local` (default): the typed service adapters resolve bundled sample data.
- *   No server or database is needed.
- * - `live`: the adapters call the Express/MongoDB API in `backend/`.
+ * - `live` (default): accounts, profiles and records go through the
+ *   Express/MongoDB API in `backend/`.
+ * - `local`: bundled sample data only, for a demo with no server. This must be
+ *   chosen explicitly, so a missing or misspelled variable can never make
+ *   registration fall back to the browser.
  *
- * Configure with `VITE_API_MODE` (`live` or `local`). `VITE_USE_MOCK_API=false`
- * is accepted as an alias for live mode. `VITE_API_BASE_URL` defaults to `/api`,
- * which the dev server proxies to `http://localhost:5000` (see vite.config.ts).
+ * Configure with `VITE_API_MODE` (`live` or `local`). `VITE_USE_MOCK_API` is
+ * still accepted (`true` selects local, `false` selects live). `VITE_API_BASE_URL`
+ * defaults to `/api`, which the dev server proxies to `http://localhost:5000`
+ * (see vite.config.ts). In production set it to the deployed API URL.
  */
 
 export const API_BASE_URL: string =
@@ -18,11 +21,13 @@ const configuredMode = ((import.meta.env.VITE_API_MODE as string | undefined) ??
 const legacyMockFlag = import.meta.env.VITE_USE_MOCK_API as string | undefined
 
 export const API_MODE: 'live' | 'local' =
-  configuredMode === 'live' || configuredMode === 'local'
-    ? configuredMode
-    : legacyMockFlag === 'false'
+  configuredMode === 'local'
+    ? 'local'
+    : configuredMode === 'live'
       ? 'live'
-      : 'local'
+      : legacyMockFlag === 'true'
+        ? 'local'
+        : 'live'
 
 export const IS_LIVE_API = API_MODE === 'live'
 /** Kept for callers that still read the original flag name. */

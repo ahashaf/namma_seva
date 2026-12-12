@@ -1,6 +1,5 @@
 import {
   AUTH_TOKEN_STORAGE_KEY,
-  AUTH_USERS_STORAGE_KEY,
   AuthError,
   type AuthErrorCode,
   type AuthSession,
@@ -17,10 +16,11 @@ import { ApiError, apiRequest } from '../lib/http'
  * Centralised authentication service — the only module that knows how
  * credentials are checked.
  *
- * - live mode (`VITE_API_MODE=live`): calls the Express API, which stores
- *   accounts in MongoDB, hashes passwords with scrypt and issues signed tokens.
- * - local mode (default): checks the bundled sample accounts in the browser.
- *   This is a demo only and is never used when the API is configured.
+ * - live mode (default): calls the Express API, which stores accounts in
+ *   MongoDB, hashes passwords with scrypt and issues signed tokens. Registration
+ *   is always persisted by the API; there is no browser-only fallback.
+ * - local mode (explicit `VITE_API_MODE=local`): checks the bundled sample
+ *   accounts in the browser. This demo mode cannot create accounts.
  *
  * Endpoints used in live mode:
  *   POST /auth/register      create an account
@@ -32,7 +32,7 @@ import { ApiError, apiRequest } from '../lib/http'
  */
 
 interface StoredAccount extends AuthUser {
-  /** Salted SHA-256 digest. Never a raw password, even in the mock. */
+  /** Only used by the local sample accounts; API accounts never carry a hash here. */
   passwordHash: string
 }
 
@@ -52,7 +52,6 @@ interface ApiSession {
 }
 
 const SESSION_LATENCY_MS = 450
-const PASSWORD_SALT = 'namma-seva-local-v1'
 
 /** The two sample accounts kept for reviewing the citizen and officer journeys. */
 const SAMPLE_ACCOUNTS: ReadonlyArray<StoredAccount & { password: string }> = [
@@ -95,25 +94,6 @@ function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-/** Small non-cryptographic fallback for browsers without Web Crypto. */
-function fallbackHash(value: string) {
-  let hash = 5381
-  for (let index = 0; index < value.length; index += 1) {
-    hash = (hash * 33) ^ value.charCodeAt(index)
-  }
-  return `fallback-${(hash >>> 0).toString(16)}`
-}
-
-async function hashPassword(password: string) {
-  const value = `${PASSWORD_SALT}:${password}`
-  if (typeof crypto === 'undefined' || !crypto.subtle) return fallbackHash(value)
-  const bytes = new TextEncoder().encode(value)
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
-  return Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('')
-}
-
 function readJson<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key)
@@ -132,20 +112,11 @@ function writeJson(key: string, value: unknown) {
 }
 
 function toUser(account: StoredAccount): AuthUser {
-  const { passwordHash: _passwordHash, ...user } = account as StoredAccount & { password?: string }
+  // Strip both the hash and the demo password; neither may reach a screen.
+  const { passwordHash: _passwordHash, password: _password, ...user } = account as StoredAccount & {
+    password?: string
+  }
   return user
-}
-
-function readAccounts(): StoredAccount[] {
-  return readJson<StoredAccount[]>(AUTH_USERS_STORAGE_KEY, [])
-}
-
-function readSampleAccounts(): StoredAccount[] {
-  // Sample accounts always resolve, even if storage was cleared.
-  return SAMPLE_ACCOUNTS.map(({ password: _password, ...account }) => ({
-    ...account,
-    passwordHash: account.passwordHash,
-  }))
 }
 
 function createToken() {
@@ -164,8 +135,7 @@ function persistSession(session: AuthSession) {
 function findAccount(identifier: string) {
   const value = normalizeIdentifier(identifier)
   const phone = normalizePhone(identifier)
-  const accounts = [...readSampleAccounts(), ...readAccounts()]
-  return accounts.find(
+  return SAMPLE_ACCOUNTS.find(
     (account) =>
       account.email.toLowerCase() === value || (phone.length === 10 && account.phone === phone),
   )
@@ -249,14 +219,8 @@ export const authService = {
       throw new AuthError('invalid-credentials', 'No account found for those details.')
     }
 
-    const digest = await hashPassword(password)
-    const isSample = SAMPLE_ACCOUNTS.some((sample) => sample.id === account.id)
-    const expected = isSample
-      ? SAMPLE_ACCOUNTS.find((sample) => sample.id === account.id)?.password
-      : account.passwordHash
-
-    const matches = isSample ? password === expected : digest === expected
-    if (!matches) {
+    // Local mode only has the bundled sample accounts; they never persist.
+    if (password !== account.password) {
       throw new AuthError('invalid-credentials', 'That password is incorrect. Please try again.')
     }
 
@@ -273,55 +237,26 @@ export const authService = {
       throw new AuthError('validation', emailError ?? phoneError ?? passwordError ?? 'Check your details.')
     }
 
-    if (IS_LIVE_API) {
-      try {
-        const payload = await apiRequest<ApiSession>(API_ROUTES.register, {
-          method: 'POST',
-          body: {
-            name: input.name.trim(),
-            email: input.email.trim(),
-            phone: normalizePhone(input.phone),
-            password: input.password,
-            role: input.role,
-            officerCode: input.officerCode,
-          },
-        })
-        const session = fromApiSession(payload)
-        persistSession(session)
-        return session
-      } catch (error) {
-        throw toAuthError(error)
-      }
+    // The account is always created by the API and saved in MongoDB. The UI
+    // shows success only after this call returns a session.
+    try {
+      const payload = await apiRequest<ApiSession>(API_ROUTES.register, {
+        method: 'POST',
+        body: {
+          name: input.name.trim(),
+          email: input.email.trim(),
+          phone: normalizePhone(input.phone),
+          password: input.password,
+          role: input.role,
+          officerCode: input.officerCode,
+        },
+      })
+      const session = fromApiSession(payload)
+      persistSession(session)
+      return session
+    } catch (error) {
+      throw toAuthError(error)
     }
-
-    await delay(SESSION_LATENCY_MS)
-
-    const email = input.email.trim().toLowerCase()
-    const phone = normalizePhone(input.phone)
-    const existing = [...readSampleAccounts(), ...readAccounts()]
-
-    if (existing.some((account) => account.email.toLowerCase() === email)) {
-      throw new AuthError('email-taken', 'An account already exists with this email address.')
-    }
-    if (existing.some((account) => account.phone === phone)) {
-      throw new AuthError('phone-taken', 'An account already exists with this mobile number.')
-    }
-
-    const account: StoredAccount = {
-      id: `usr-${Date.now().toString(36)}`,
-      name: input.name.trim(),
-      email,
-      phone,
-      role: input.role,
-      designation: input.role === 'officer' ? 'Municipal Officer' : undefined,
-      isSample: false,
-      passwordHash: await hashPassword(input.password),
-    }
-
-    writeJson(AUTH_USERS_STORAGE_KEY, [...readAccounts(), account])
-    const session = createSession(toUser(account))
-    persistSession(session)
-    return session
   },
 
   async logout(): Promise<void> {
