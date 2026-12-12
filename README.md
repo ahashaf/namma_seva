@@ -32,6 +32,7 @@ VITE_API_BASE_URL=/api          # proxied to http://localhost:5000 in dev
 npm run backend:install         # once
 cp backend/.env.example backend/.env   # then add your MongoDB Atlas URI
 npm run backend:db:check        # verifies the connection string
+npm run backend:db:seed         # creates the sample officer, citizen and complaints
 npm run backend:dev             # API on http://localhost:5000
 ```
 
@@ -69,9 +70,17 @@ src/auth/useLogout.ts             the single logout path
 - `register(input)` — creates the account, rejects duplicate email/phone.
 - `logout()` — clears the persisted session.
 - `getSession()` — restores a session on reload.
-- `requestOTP(phone)` / `verifyOTP({ challengeId, code })` — clearly typed extension points. They currently reject with `otp-not-configured`; wire them to `POST /auth/otp/request` and `/auth/otp/verify` and the login screen needs no structural change.
+- `requestOTP(phone)` / `verifyOTP({ challengeId, code })` — phone OTP sign-in. Enabled on the sign-in screen when the API is used; local mode has no server to check a code.
 
-Passwords in the local account store are kept as salted SHA-256 digests (with a non-cryptographic fallback when Web Crypto is unavailable). This is a local mock, not a security boundary.
+In **live mode** the same service calls the API instead of the browser store:
+
+- `POST /auth/register` and `POST /auth/login` create/check the account and return a signed token.
+- `POST /auth/otp/request` and `/auth/otp/verify` issue and check the phone code.
+- `POST /auth/logout` bumps a server-side token version, so every earlier token stops working.
+- `GET /auth/me` restores the session; the token is sent on every API call as `Authorization: Bearer …`.
+- A 401 clears the stored session and returns the app to the sign-in screen.
+
+Passwords in the **local** account store are kept as salted SHA-256 digests (a demo, not a security boundary). In live mode the API stores scrypt hashes and the browser never receives them.
 
 ---
 
@@ -112,6 +121,8 @@ backend/          Express 4 + Mongoose 8 API (see backend/README.md)
 
 | Frontend call | Endpoint |
 | --- | --- |
+| `authService.login()` / `register()` / `logout()` | `POST /api/auth/login`, `/auth/register`, `/auth/logout` |
+| `authService.requestOTP()` / `verifyOTP()` | `POST /api/auth/otp/request`, `/auth/otp/verify` |
 | `registerCitizen()` | `POST /api/citizens` |
 | `fetchCitizen(id)` / `updateCitizenProfile(id)` | `GET` / `PATCH /api/citizens/:id` |
 | `createGrievance()` | `POST /api/grievances` |
@@ -135,9 +146,15 @@ In live mode the workspace store:
 - uses `citizen-demo` for the sample citizen, the only non-ObjectId id the API accepts;
 - sends an idempotency key (`clientRequestId`) with each complaint, booking and ration report, so retries cannot create duplicates.
 
+Every write route requires a session token. Authorisation is enforced on the server, not only in the UI:
+
+- a citizen can only create or read their own profile, complaints and service requests;
+- citizens can only confirm a resolution or reopen their own complaint;
+- only an officer account can list the whole queue, read the statistics or move a complaint through the queue;
+- officer sign-up needs an access code (`OFFICER_SIGNUP_CODE`) or the seed script.
+
 ### Not implemented by the API
 
-- **Authentication.** The backend has no `/auth` endpoints, so sign-in, registration and OTP stay in `auth.service.ts`. Passwords are not sent to or stored by the API. Adding real auth means adding token issuance to the API and replacing `auth.service.ts`; route guards and pages need no changes.
 - **Scheme catalogue, eligibility rules, document readiness, assistant and image analysis.** These continue to resolve locally; `API_ROUTES` already names the paths they should use.
 - **Ration card and LPG connection records.** Only requests (bookings, issues) are stored; entitlement details come from the bundled sample for the sample citizen.
 
@@ -163,9 +180,11 @@ React 19, Vite, TypeScript, Tailwind CSS, shadcn-style Radix primitives, Lucide 
 
 ## 8. Known limitations
 
-- Authentication is local; the API trusts the citizen id it is given and has no accounts, tokens or authorisation checks.
-- The scheme catalogue, eligibility rules and utility records are simplified and must be verified against official sources.
-- Tamil and Tanglish coverage is partial: navigation, dashboard, onboarding, key labels and assistant replies are localised; detailed scheme copy remains English.
-- Uploaded civic photos are stored as compressed data URLs. In live mode they are sent to the API (2 MB body limit); in local mode they stay in browser storage.
-- Phone OTP sign-in is implemented in the auth service as an extension point but not enabled in the UI.
-- Live mode requires a MongoDB Atlas database; no seed script is provided, so a fresh database starts with an empty officer queue.
+- **Local mode is still a demo.** With `VITE_API_MODE=local` there is no server: sample accounts are checked in the browser and there are no tokens or server-side role checks. Use **live** mode for real accounts.
+- **No SMS gateway.** The API creates and checks real OTP challenges (hashed, 5-minute expiry, 5 attempts), but nothing is sent. In development `OTP_DEV_ECHO=true` returns the code in the response and the API logs it; before production, connect an SMS provider and set `OTP_DEV_ECHO=false`.
+- **No password reset.** "Forgot password?" explains this on screen. An administrator must reset a password with the seed script (`SEED_RESET_PASSWORDS=true`) until a reset flow exists.
+- **Scheme details are examples.** Official links were checked on 12 December 2026 (two dead Tamil Nadu links were replaced), but eligibility rules, amounts and processing times must still be confirmed on the official page. The app says so on every result.
+- **Tamil and Tanglish coverage is partial.** Navigation, dashboard, onboarding, sign-in and key labels are localised; detailed scheme copy and some officer panels remain English. Tanglish is a Roman-script interface option, and the assistant also understands common Tanglish words.
+- **Uploaded civic photos are stored as compressed data URLs.** The browser resizes to 900 px and lowers the JPEG quality until the data URL fits; the API accepts up to ~1.5 million characters (~1.1 MB) inside a 2 MB body. There is no object storage, so very large photo collections should move to S3 or similar.
+- **A fresh Atlas database is empty until you seed it.** Run `npm run backend:db:seed` to create the sample officer, citizen, four complaints and two service requests. Officer accounts otherwise need `OFFICER_SIGNUP_CODE`.
+- **Session storage is the browser.** Tokens last 12 hours by default (`AUTH_TOKEN_TTL_MINUTES`) and are revoked on logout; there is no multi-device session list.

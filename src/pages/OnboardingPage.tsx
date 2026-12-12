@@ -243,6 +243,7 @@ export function OnboardingPage() {
                 {([
                   { value: 'en', title: 'English', sample: 'What documents do I need?' },
                   { value: 'ta', title: 'தமிழ்', sample: 'என்ன ஆவணங்கள் தேவை?' },
+                  { value: 'tanglish', title: 'Tanglish', sample: 'Enna aavanangal thevai?' },
                 ] as { value: Language; title: string; sample: string }[]).map((item) => (
                   <button
                     key={item.value}

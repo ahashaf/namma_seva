@@ -4,6 +4,13 @@ import type { Scheme } from '../types'
  * Synthetic scheme catalogue, loosely inspired by real central and Tamil Nadu
  * schemes. Rules are illustrative only and must not be treated as official
  * eligibility criteria. Replace with GET /api/schemes when available.
+ *
+ * Official links were checked on 12 December 2026:
+ *   pmuy.gov.in, pmkisan.gov.in, nsap.nic.in, pmjay.gov.in, pmayg.gov.in,
+ *   scholarships.gov.in, cmchistn.com, tnesevai.tn.gov.in
+ * Two earlier links were dead and were replaced: tn.gov.in/scheme/data_view/97
+ * (404) and cmchis.com (unreachable). Amounts, eligibility and processing
+ * times are examples only; always confirm them on the linked official page.
  */
 export const SCHEMES: Scheme[] = [
   {
@@ -100,7 +107,8 @@ export const SCHEMES: Scheme[] = [
       { id: 'tn-income', field: 'income', operator: 'lte', value: 150000, label: 'Household income below ₹1,50,000' },
     ],
     requiredDocuments: ['aadhaar', 'residence-certificate', 'income-certificate'],
-    officialSource: { label: 'tn.gov.in', url: 'https://www.tn.gov.in/scheme/data_view/97' },
+    // The state pension is applied for at an e-Sevai centre (service code REV-201).
+    officialSource: { label: 'tnesevai.tn.gov.in', url: 'https://tnesevai.tn.gov.in/' },
     applicationSteps: [
       'Visit a nearby e-Sevai centre with the required documents.',
       'Fill the pension application form.',
@@ -149,7 +157,7 @@ export const SCHEMES: Scheme[] = [
       { id: 'cmchis-income', field: 'income', operator: 'lte', value: 250000, label: 'Household income below ₹2,50,000' },
     ],
     requiredDocuments: ['aadhaar', 'ration-card', 'income-certificate'],
-    officialSource: { label: 'cmchis.com', url: 'https://www.cmchis.com/' },
+    officialSource: { label: 'cmchistn.com', url: 'https://cmchistn.com/' },
     applicationSteps: [
       'Verify the ration card in the official CMCHIS portal.',
       'Generate the insurance card at a camp or e-Sevai centre.',
@@ -198,7 +206,7 @@ export const SCHEMES: Scheme[] = [
       { id: 'pmay-house', field: 'circumstance', operator: 'has', value: 'no-pucca-house', label: 'Household does not own a pucca house' },
     ],
     requiredDocuments: ['aadhaar', 'income-certificate', 'residence-certificate', 'bank-passbook'],
-    officialSource: { label: 'pmayg.nic.in', url: 'https://pmayg.nic.in/' },
+    officialSource: { label: 'pmayg.gov.in', url: 'https://pmayg.gov.in/' },
     applicationSteps: [
       'Check the SECC beneficiary list at your gram panchayat.',
       'Submit the application with the panchayat secretary.',

@@ -23,7 +23,11 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
           aria-label="Change language"
         >
           <Languages className="h-4 w-4 text-emeraldteal-700" />
-          {compact ? null : <span>{language === 'ta' ? 'தமிழ்' : 'English'}</span>}
+          {compact ? null : (
+            <span>
+              {language === 'ta' ? 'தமிழ்' : language === 'tanglish' ? 'Tanglish' : 'English'}
+            </span>
+          )}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -36,6 +40,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
           <DropdownMenuRadioItem value="ta">
             <span className="tamil-text">தமிழ் (Tamil)</span>
           </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="tanglish">Tanglish (Tamil in English letters)</DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>

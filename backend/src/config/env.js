@@ -23,6 +23,16 @@ export const env = {
   corsOrigins: toList(process.env.CORS_ORIGINS, 'http://localhost:5173'),
   trustProxy: process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true',
   lpgRefillPrice: toNumber(process.env.LPG_REFILL_PRICE, 905),
+  // Secret used to sign session tokens and key OTP hashes. Required in production.
+  authTokenSecret: process.env.AUTH_TOKEN_SECRET ?? '',
+  authTokenTtlMinutes: toNumber(process.env.AUTH_TOKEN_TTL_MINUTES, 720),
+  // Officer self-registration is closed unless an access code is configured.
+  officerSignupCode: process.env.OFFICER_SIGNUP_CODE ?? '',
+  // Development only: return the OTP in the API response so the flow is testable.
+  otpDevEcho:
+    process.env.OTP_DEV_ECHO !== undefined
+      ? process.env.OTP_DEV_ECHO === 'true'
+      : process.env.NODE_ENV !== 'production',
 }
 
 /** Fails fast with a readable message instead of a cryptic driver error. */
@@ -38,6 +48,11 @@ export function assertEnv() {
   if (env.mongoUri.includes('<') || env.mongoUri.includes('>')) {
     throw new Error(
       'MONGODB_URI still contains <placeholders>. Replace <db_user>, <db_password> and <cluster-host> with your real values.',
+    )
+  }
+  if (env.isProduction && env.authTokenSecret.length < 32) {
+    throw new Error(
+      'AUTH_TOKEN_SECRET must be set to at least 32 characters in production. Generate one with: node -e "console.log(require(\'crypto\').randomBytes(48).toString(\'base64url"))"',
     )
   }
 }

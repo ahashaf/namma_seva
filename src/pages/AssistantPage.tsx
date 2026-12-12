@@ -41,6 +41,13 @@ const suggestedQuestions = {
     'எனக்கு எரிவாயு சிலிண்டர் முன்பதிவு செய்ய வேண்டும்.',
     'என் புகார் நிலை என்ன?',
   ],
+  tanglish: [
+    'Enakku enna sarkar udhavi kidaikkum?',
+    'PM Ujjwala-kku enna aavanangal thevai?',
+    'Engal theru-la kuppai edukkavillai.',
+    'Enakku gas cylinder munbadivu seiyya venum.',
+    'En puhar nilaimai enna?',
+  ],
 }
 
 export function AssistantPage() {

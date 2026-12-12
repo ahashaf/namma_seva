@@ -7,7 +7,7 @@ import { SAMPLE_DOCUMENTS } from '../mocks/documents'
 import { SAMPLE_ACTIONS, SAMPLE_NOTIFICATIONS } from '../mocks/actions'
 import { SAMPLE_GRIEVANCES } from '../mocks/grievances'
 import { SAMPLE_SERVICE_REQUESTS } from '../mocks/services'
-import { registerCitizen, updateCitizenProfile } from '../services/citizens.service'
+import { fetchCitizen, registerCitizen, updateCitizenProfile } from '../services/citizens.service'
 import { createGrievance, listGrievances, patchGrievanceStatus } from '../services/grievances.service'
 import { bookCylinder, listServiceRequests, reportRationIssue } from '../services/utilities.service'
 import { uid } from '../lib/utils'
@@ -123,8 +123,9 @@ const emptyWorkspace = () => ({
 const sampleCitizenWorkspace = (session: AuthSession) => {
   const citizen: CitizenProfile = cloneCitizenProfile({
     ...SAMPLE_CITIZEN,
-    // The API reserves this id for the sample citizen, which has no stored profile.
-    id: DEMO_CITIZEN_ID,
+    // In live mode the seeded sample account links a real profile id. Only the
+    // local demo falls back to the reserved id, which the API accepts for writes.
+    id: session.user.citizenId ?? DEMO_CITIZEN_ID,
     name: session.user.name,
     email: session.user.email,
     phone: session.user.phone,
@@ -159,10 +160,12 @@ const newCitizenWorkspace = (session: AuthSession) => ({
   role: 'citizen' as Role,
   citizen: cloneCitizenProfile({
     ...EMPTY_CITIZEN,
-    id: session.user.id,
+    // The API returns the linked profile id, so a returning citizen skips onboarding.
+    id: session.user.citizenId ?? session.user.id,
     name: session.user.name,
     email: session.user.email,
     phone: session.user.phone,
+    onboardingComplete: Boolean(session.user.citizenId),
   }),
 })
 
@@ -211,11 +214,22 @@ export const useAppStore = create<AppState>()(
           }
           if (!isBackendCitizenId(citizenId)) return
 
-          const [grievances, serviceRequests] = await Promise.all([
+          const [profile, grievances, serviceRequests] = await Promise.all([
+            fetchCitizen(citizenId),
             listGrievances({ citizenId }),
             listServiceRequests(citizenId),
           ])
-          set({ grievances, serviceRequests })
+          set({
+            // The database is the source of truth once a profile is linked.
+            citizen: {
+              ...get().citizen,
+              ...profile,
+              email: get().citizen.email,
+              onboardingComplete: true,
+            },
+            grievances,
+            serviceRequests,
+          })
         } catch (error) {
           const now = Date.now()
           if (now - lastSyncErrorAt > 8000) {

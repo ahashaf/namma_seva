@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { Toaster } from 'sonner'
+import { Toaster, toast } from 'sonner'
 import './lib/i18n'
 import i18n from './lib/i18n'
 import { PublicLayout } from './components/layout/PublicLayout'
@@ -15,6 +15,7 @@ import { PageSkeleton } from './components/shared/Loading'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { useAppStore } from './store/useAppStore'
 import { useAuthStore } from './store/useAuthStore'
+import { SESSION_EXPIRED_EVENT } from './lib/http'
 
 // Citizen screens are split by route; the landing and auth pages stay in the initial bundle.
 const DashboardPage = lazy(() =>
@@ -97,6 +98,19 @@ function AppEffects() {
     void i18n.changeLanguage(language)
     document.documentElement.lang = language === 'ta' ? 'ta' : 'en'
   }, [language])
+
+  // A rejected token (expired or signed out elsewhere) must never leave a
+  // signed-in-looking screen behind.
+  useEffect(() => {
+    const onExpired = () => {
+      const hadSession = Boolean(useAuthStore.getState().session)
+      useAuthStore.getState().expireSession()
+      useAppStore.getState().clearWorkspace()
+      if (hadSession) toast.error('Your session ended. Please sign in again.')
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
+  }, [])
 
   useEffect(() => {
     const root = document.documentElement

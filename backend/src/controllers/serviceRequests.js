@@ -20,6 +20,19 @@ async function assertCitizenExists(citizenId) {
   }
 }
 
+/** A request may only be created for the signed-in citizen's own profile. */
+function assertOwnCitizen(account, citizenId) {
+  if (account.role !== 'citizen') {
+    throw ApiError.forbidden('Only a citizen account can create a service request.')
+  }
+  if (!account.citizenId) {
+    throw ApiError.badRequest('Complete your profile before using this service.')
+  }
+  if (String(citizenId) !== String(account.citizenId)) {
+    throw ApiError.forbidden('You can only create requests for your own account.')
+  }
+}
+
 /** Creates a request once per clientRequestId; a retry returns the original. */
 async function createOnce(input, build, prefix, message, res) {
   await assertCitizenExists(input.citizenId)
@@ -55,6 +68,7 @@ async function createOnce(input, build, prefix, message, res) {
 /** POST /api/utilities/lpg/bookings — simulated booking (no real order or payment). */
 export const bookLpg = asyncHandler(async (req, res) => {
   const input = validateLpgBooking(req.body)
+  assertOwnCitizen(req.account, input.citizenId)
   return createOnce(
     input,
     () => ({
@@ -74,6 +88,7 @@ export const bookLpg = asyncHandler(async (req, res) => {
 /** POST /api/utilities/ration/issues */
 export const reportRation = asyncHandler(async (req, res) => {
   const input = validateRationIssue(req.body)
+  assertOwnCitizen(req.account, input.citizenId)
   return createOnce(
     input,
     () => ({
@@ -91,6 +106,12 @@ export const reportRation = asyncHandler(async (req, res) => {
 /** GET /api/utilities/requests?citizenId= */
 export const listRequests = asyncHandler(async (req, res) => {
   const { citizenId } = validateServiceRequestQuery(req.query)
+  const isOfficer = req.account.role === 'officer'
+
+  if (!isOfficer && String(citizenId) !== String(req.account.citizenId ?? '')) {
+    throw ApiError.forbidden('You can only read your own requests.')
+  }
+
   const requests = await ServiceRequest.find({ citizenId }).sort({ createdAt: -1 }).limit(200)
   res.json(ok(`${requests.length} request(s) found.`, requests))
 })

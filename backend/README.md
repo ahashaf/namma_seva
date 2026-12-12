@@ -95,6 +95,11 @@ After submitting the onboarding form in the UI, open **Atlas → Browse Collecti
 | `CORS_ORIGINS` | no | `http://localhost:5173` | Comma-separated frontend origins allowed to call the API. |
 | `TRUST_PROXY` | no | `0` | Set `1` behind a reverse proxy/PaaS so rate limiting sees real client IPs. |
 | `LPG_REFILL_PRICE` | no | `905` | Amount recorded on a simulated LPG booking (INR). |
+| `AUTH_TOKEN_SECRET` | **production** | random per run | Signs session tokens and keys OTP hashes. Must be 32+ characters in production. |
+| `AUTH_TOKEN_TTL_MINUTES` | no | `720` | Session lifetime in minutes (12 hours). |
+| `OFFICER_SIGNUP_CODE` | no | — | Access code required to self-register an officer account. Empty closes officer sign-up. |
+| `OTP_DEV_ECHO` | no | `true` outside production | Return the OTP in the API response so the flow can be tested without SMS. |
+| `AUTH_RATE_LIMIT_MAX` / `OTP_RATE_LIMIT_MAX` | no | `10` / `5` | Attempts per 15 minutes for sign-in and OTP routes. |
 
 `backend/.env` is git-ignored. Credentials exist **only** here — never in frontend code or `VITE_*` variables (those are bundled into the browser).
 
@@ -111,17 +116,25 @@ Base URL: `http://localhost:5000/api`. Every response is JSON:
 { "success": false, "message": "…", "errors": [{ "field": "phone", "message": "…" }] }
 ```
 
+**Every route except `/health` and the `/auth/*` entry points needs `Authorization: Bearer <token>`.**
+
 | Method | Path | Purpose | Success | Errors |
 | --- | --- | --- | --- | --- |
 | GET | `/health` | API + database status | 200 | 503 db down |
-| POST | `/citizens` | Save onboarding details (name, phone, …) | 201 | 400 invalid · **409 phone already registered** |
+| POST | `/auth/register` | Create a citizen account (officer needs `officerCode`) | 201 | 400 · 409 · 403 |
+| POST | `/auth/login` | Email/phone + password, returns a token | 200 | 400 · 401 · 429 |
+| POST | `/auth/otp/request` | Create a phone OTP challenge | 201 | 400 · 404 · 429 |
+| POST | `/auth/otp/verify` | Exchange the OTP for a token | 200 | 400 · 401 · 429 |
+| GET | `/auth/me` | Read the session user | 200 | 401 |
+| POST | `/auth/logout` | Revoke every issued token | 200 | 401 |
+| POST | `/citizens` | Save onboarding details (name, phone, …) | 201 | 400 · 403 · **409 phone already registered** |
 | GET | `/citizens/:id` | Read a saved profile | 200 | 400 · 404 |
 | PATCH | `/citizens/:id` | Update profile fields | 200 | 400 · 404 · 409 |
 | POST | `/grievances` | Submit a civic complaint | 201 (200 if replayed) | 400 · 404 |
 | GET | `/grievances` | List complaints. Filters: `citizenId`, `status`, `category`, `limit` | 200 | 400 |
 | GET | `/grievances/stats` | Officer dashboard aggregates | 200 | — |
 | GET | `/grievances/:id` | One complaint | 200 | 400 · 404 |
-| PATCH | `/grievances/:id/status` | Officer update, or citizen confirm/reopen | 200 | 400 · 404 · 409 |
+| PATCH | `/grievances/:id/status` | Officer update, or citizen confirm/reopen | 200 | 400 · 403 · 404 · 409 |
 | POST | `/utilities/lpg/bookings` | Simulated LPG booking | 201 | 400 · 404 |
 | POST | `/utilities/ration/issues` | Report a ration issue | 201 | 400 · 404 |
 | GET | `/utilities/requests?citizenId=` | A citizen's saved requests | 200 | 400 |
@@ -142,6 +155,28 @@ curl -X POST http://localhost:5000/api/citizens \
 ```
 
 The phone number is normalised to the 10-digit string `"9876543210"` and stored as a **String**. Posting the same number again returns `409` with *"This mobile number is already registered."*
+
+### Authentication and authorisation
+
+* Accounts live in `accounts`. Passwords are hashed with **scrypt** (random 16-byte salt, 64-byte key) and compared in constant time. `passwordHash` is `select: false` and is stripped from JSON.
+* Sign-in returns an HS256 token (12 hours) carrying the account id, role, linked citizen id and a token version. `logout` increments the version, so old tokens stop working immediately.
+* Five failed passwords lock the account for 15 minutes; sign-in and OTP routes are rate limited separately.
+* **Role checks read the stored account role**, never the request body:
+  * a citizen can only create, read or change their **own** profile, complaints and service requests;
+  * a citizen can only set `resolved` (confirm) or `in-progress` (reopen) on their own complaint;
+  * only an `officer` account can list the whole queue, read `/grievances/stats` or move a complaint to any status;
+  * officer accounts cannot file citizen complaints, and citizens cannot book services for another profile.
+* **Phone and household data:** the owner sees their full profile. An officer sees the operational fields only — the number is masked (`+91 ******3210`) unless the citizen allowed `consent.shareWithOfficer`, and household, consent and accessibility settings are never returned to an officer. Complaint records carry the citizen name but no phone number.
+* OTP codes are stored as an HMAC hash, expire after 5 minutes and allow 5 attempts. The challenge is removed by a TTL index.
+
+### Seeding a fresh database
+
+```bash
+npm run seed                            # backend folder, uses backend/.env
+# npm --prefix backend run seed         # from the repository root
+```
+
+Creates, idempotently: the sample citizen profile and account, the sample officer account, four complaints and two service requests. Passwords come from `SEED_CITIZEN_PASSWORD` / `SEED_OFFICER_PASSWORD`, and existing accounts are not changed unless `SEED_RESET_PASSWORDS=true`.
 
 ### Duplicate-submission protection
 
@@ -185,17 +220,21 @@ cd backend
 npm test
 ```
 
-Runs 24 dependency-free unit tests (phone normalisation, citizen/complaint/service-request validation including injection attempts, officer statistics). They do not need MongoDB.
+Runs 42 dependency-free tests: phone normalisation, password hashing, token signing/expiry/tamper rejection, OTP hashing, auth validation, citizen/complaint/service-request validation including injection attempts, officer statistics, and the route authentication gates. They do not need MongoDB.
+
+The authorisation rules were also exercised end-to-end against an in-memory MongoDB during development (register, login, OTP, RBAC, PII masking, logout revocation). That harness needs the optional `mongodb-memory-server` package and is not part of `npm test`.
 
 ---
 
 ## 8. Known limitations (read before going to production)
 
-1. **No authentication.** The frontend has no login, so citizens are identified only by their profile id, and the officer console and its endpoints are open. Anyone who can reach the API could list complaints or change a status. Before real use, add OTP/phone login (JWT or sessions) for citizens and role-based login for officers, then restrict `GET /citizens/:id`, `GET /grievances` and `PATCH /grievances/:id/status`.
-2. **One profile per phone number, with no ownership proof.** Because there is no OTP verification, a number cannot be re-registered from a new browser, and nothing proves the person owns the number they typed. OTP verification fixes both.
-3. **Photos are stored inside MongoDB** as base64 (resized by the frontend to ≤ 900 px). Fine for a prototype; use object storage (S3/Cloudinary/GridFS) at scale.
-4. **Still local/simulated by design:** the scheme catalogue and eligibility engine, the AI assistant, the AI image analysis, notifications and the action centre. They are not user-submitted data, so they were not moved to the database.
-5. The "Explore demo" citizen (`citizen-demo`) has no stored profile, but its complaints and requests are saved to MongoDB like any other.
+1. **No SMS gateway.** OTP challenges are real, but nothing is sent. `OTP_DEV_ECHO=true` returns the code in the API response and logs it; that must be off in production, and an SMS provider must be connected. Until then, phone OTP proves knowledge of the code, not control of the number.
+2. **No password reset or email verification.** A forgotten password must be reset by an administrator (`SEED_RESET_PASSWORDS=true` resets the sample accounts only).
+3. **Tokens are stateless.** Logout revokes all tokens for the account (version bump). There is no per-device session list and no refresh token, so a session simply ends after `AUTH_TOKEN_TTL_MINUTES`.
+4. **Photos are stored inside MongoDB** as base64 (resized by the frontend to ≤ 900 px). Fine for a prototype; use object storage (S3/Cloudinary/GridFS) at scale.
+5. **Still local/simulated by design:** the scheme catalogue and eligibility engine, the AI assistant, the AI image analysis, notifications and the action centre. They are not user-submitted data, so they were not moved to the database.
+6. **Officer accounts are created by the seed script or an access code.** There is no administrator console for creating or deactivating officers; use MongoDB Atlas or extend `/auth/register`.
+7. `citizen-demo` still exists for legacy records, but seeded data links the sample citizen account to a real profile id.
 
 ---
 

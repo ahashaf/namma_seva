@@ -9,6 +9,8 @@ interface AuthState {
   login: (credentials: LoginCredentials) => Promise<AuthSession>
   register: (input: RegisterInput) => Promise<AuthSession>
   logout: () => Promise<void>
+  /** Drops the session locally, for an expired token. */
+  expireSession: () => void
   requestOTP: (phone: string) => Promise<OtpChallenge>
   verifyOTP: (input: { challengeId: string; code: string }) => Promise<AuthSession>
   clearError: () => void
@@ -59,6 +61,8 @@ export const useAuthStore = create<AuthState>()((set) => ({
     await authService.logout()
     set({ session: null, error: null, status: 'idle' })
   },
+
+  expireSession: () => set({ session: null, error: null, status: 'idle' }),
 
   requestOTP: async (phone) => {
     set({ status: 'authenticating', error: null })
