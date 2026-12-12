@@ -159,7 +159,7 @@ export function CitizenLayout() {
                   <DropdownMenuItem onClick={() => navigate('/app/profile')}>
                     <UserRound /> Profile and settings
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/onboarding')}>
+                  <DropdownMenuItem onClick={() => navigate('/app/profile')}>
                     <Menu /> Update profile
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
