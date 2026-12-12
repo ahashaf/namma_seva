@@ -124,7 +124,7 @@ export function CitizenLayout() {
             <div className="hidden min-w-0 items-center gap-2 text-sm text-ink-500 lg:flex">
               <span className="font-medium text-ink-700">Citizen workspace</span>
               <span aria-hidden="true">/</span>
-              <span className="truncate">{citizen.district ? `${citizen.district}, ${citizen.state}` : 'Demo profile'}</span>
+              <span className="truncate">{citizen.district ? `${citizen.district}, ${citizen.state}` : 'Citizen profile'}</span>
             </div>
             <div className="flex items-center gap-2">
               <LanguageToggle compact />
@@ -148,12 +148,12 @@ export function CitizenLayout() {
                     aria-label="Open profile menu"
                   >
                     <Avatar>
-                      <AvatarFallback>{initials(citizen.name || 'Demo User')}</AvatarFallback>
+                      <AvatarFallback>{initials(citizen.name || 'Citizen User')}</AvatarFallback>
                     </Avatar>
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel>{citizen.name || 'Demo citizen'}</DropdownMenuLabel>
+                  <DropdownMenuLabel>{citizen.name || 'Citizen'}</DropdownMenuLabel>
                   <DropdownMenuItem onClick={() => navigate('/app/profile')}>
                     <UserRound /> Profile and settings
                   </DropdownMenuItem>
@@ -162,7 +162,7 @@ export function CitizenLayout() {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => navigate('/onboarding')}>
-                    <Menu /> Rebuild demo profile
+                    <Menu /> Rebuild profile
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/')}>
                     <LogOut /> Exit to landing page

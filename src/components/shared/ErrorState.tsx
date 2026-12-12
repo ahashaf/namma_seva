@@ -3,7 +3,7 @@ import { Button } from '../ui/button'
 
 export function ErrorState({
   title = 'Something went wrong',
-  description = 'The demo service could not load this data. Please try again.',
+  description = 'Could not load this data. Please try again.',
   onRetry,
 }: {
   title?: string

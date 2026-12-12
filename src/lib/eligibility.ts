@@ -146,13 +146,13 @@ export function assessScheme(
 
   let explanation = ''
   if (status === 'eligible') {
-    explanation = `Based on the demo profile, all ${scheme.rules.length} listed criteria appear to be met. This is a preliminary check, not an approval.`
+    explanation = `Based on the citizen profile, all ${scheme.rules.length} listed criteria appear to be met. This is a preliminary check, not an approval.`
   } else if (status === 'more-info') {
     explanation = `Some criteria could not be checked because ${missingInfo.length} piece${
       missingInfo.length > 1 ? 's' : ''
     } of information is missing. Add it to get a clearer preliminary result.`
   } else {
-    explanation = `The demo profile does not appear to meet ${unmet.length} criterion${
+    explanation = `The citizen profile does not appear to meet ${unmet.length} criterion${
       unmet.length > 1 ? 's' : ''
     } for this scheme. Other schemes may still apply.`
   }

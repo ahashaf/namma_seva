@@ -131,7 +131,7 @@ export function PublicLayout() {
         </div>
         <div className="border-t border-ink-900/10">
           <div className="container-page flex flex-col gap-2 py-5 text-xs text-ink-500 sm:flex-row sm:items-center sm:justify-between">
-            <p>© 2026 Namma Seva prototype. Built for demonstration only.</p>
+            <p>© 2026 Namma Seva. Citizen Services Platform.</p>
             <p>Made for citizens · English, தமிழ் and Tanglish</p>
           </div>
         </div>

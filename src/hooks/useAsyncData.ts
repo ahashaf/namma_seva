@@ -29,7 +29,7 @@ export function useAsyncData<T>(loader: () => Promise<T>, deps: unknown[]) {
           setState({
             data: null,
             loading: false,
-            error: error instanceof Error ? error.message : 'The demo service failed.',
+            error: error instanceof Error ? error.message : 'The service failed.',
           })
       })
     return () => {

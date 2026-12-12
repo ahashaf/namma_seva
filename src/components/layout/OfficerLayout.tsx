@@ -86,7 +86,7 @@ export function OfficerLayout() {
         <div className="space-y-2 border-t border-white/10 p-3">
           <div className="rounded-xl bg-white/5 p-3 text-xs leading-relaxed text-forest-100/80">
             <p className="flex items-center gap-1.5 font-semibold text-white">
-              <ShieldCheck className="h-3.5 w-3.5" /> Demo officer account
+              <ShieldCheck className="h-3.5 w-3.5" /> Officer account
             </p>
             <p className="mt-1">Changes update the citizen timeline in this browser session.</p>
           </div>
@@ -109,7 +109,7 @@ export function OfficerLayout() {
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-ink-900">Ward operations · Madurai</p>
-                <p className="truncate text-xs text-ink-500">Demo municipal officer workspace</p>
+                <p className="truncate text-xs text-ink-500">Municipal officer workspace</p>
               </div>
             </div>
             <div className="flex items-center gap-2">

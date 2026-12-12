@@ -26,7 +26,7 @@ export function GrievanceStatusBadge({ status }: { status: GrievanceStatus }) {
 
 export function DocumentStatusBadge({ status }: { status: DocumentStatus }) {
   const copy: Record<DocumentStatus, { label: string; variant: 'success' | 'default' | 'warning' | 'danger' }> = {
-    verified: { label: 'Verified (demo)', variant: 'success' },
+    verified: { label: 'Verified', variant: 'success' },
     available: { label: 'Available', variant: 'default' },
     missing: { label: 'Not added', variant: 'warning' },
     expired: { label: 'Expired', variant: 'danger' },

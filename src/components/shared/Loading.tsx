@@ -2,7 +2,7 @@ import { Loader2 } from 'lucide-react'
 import { Skeleton } from '../ui/skeleton'
 import { cn } from '../../lib/utils'
 
-export function LoadingBlock({ label = 'Loading demo data' }: { label?: string }) {
+export function LoadingBlock({ label = 'Loading data' }: { label?: string }) {
   return (
     <div className="flex items-center gap-2 rounded-xl border border-ink-900/10 bg-white px-4 py-6 text-sm text-ink-500">
       <Loader2 className="h-4 w-4 animate-spin text-emeraldteal-700" aria-hidden="true" />
