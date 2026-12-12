@@ -12,7 +12,6 @@ import {
 import { PageHeader } from '../../components/shared/PageHeader'
 import { GrievanceStatusBadge } from '../../components/shared/StatusBadge'
 import { EmptyState } from '../../components/shared/EmptyState'
-import { DemoNotice } from '../../components/shared/DemoBadge'
 import { Input } from '../../components/ui/input'
 import { Select } from '../../components/ui/select'
 import { Badge } from '../../components/ui/badge'
@@ -86,7 +85,7 @@ export function OfficerQueuePage() {
       <PageHeader
         eyebrow="Complaint queue"
         title="Incoming citizen grievances"
-        description="Search, filter and open complaints. Each record carries photo evidence, a mock AI summary and a full status history."
+        description="Search, filter and open complaints. Each record carries photo evidence, a AI summary and a full status history."
         actions={<Badge variant="amber">{filtered.length} in view</Badge>}
       />
 
@@ -284,10 +283,6 @@ export function OfficerQueuePage() {
         </>
       )}
 
-      <DemoNotice>
-        This queue is a shared local dataset. Updating a complaint here changes the citizen's timeline in
-        the same browser session.
-      </DemoNotice>
-    </div>
+          </div>
   )
 }

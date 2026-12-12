@@ -7,7 +7,7 @@ const daysAgo = (d: number) => new Date(Date.now() - d * 86400_000).toISOString(
  * Shared grievance dataset. Both the citizen app and the officer dashboard read
  * and write this store, which is how status changes flow end to end.
  */
-export const SEED_GRIEVANCES: Grievance[] = [
+export const SAMPLE_GRIEVANCES: Grievance[] = [
   {
     id: 'grv-1001',
     reference: 'NS-GRV-2418',

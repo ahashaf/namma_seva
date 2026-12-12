@@ -1,18 +1,11 @@
-import { useEffect } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import {
-  ArrowLeft,
-  BarChart3,
-  Bell,
-  ClipboardList,
-  LayoutDashboard,
-  ShieldCheck,
-  UserRound,
-} from 'lucide-react'
+import { BarChart3, Bell, ClipboardList, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react'
 import { LogoMark } from '../shared/Logo'
 import { LanguageToggle } from '../shared/LanguageToggle'
 import { useAppStore } from '../../store/useAppStore'
+import { useAuthStore } from '../../store/useAuthStore'
+import { useLogout } from '../../auth/useLogout'
 import { cn, initials } from '../../lib/utils'
 
 const officerNav = [
@@ -23,13 +16,12 @@ const officerNav = [
 
 export function OfficerLayout() {
   const { t } = useTranslation()
-  const setRole = useAppStore((state) => state.setRole)
+  const logout = useLogout()
+  const session = useAuthStore((state) => state.session)
   const grievances = useAppStore((state) => state.grievances)
   const open = grievances.filter((item) => item.status !== 'resolved').length
-
-  useEffect(() => {
-    setRole('officer')
-  }, [setRole])
+  const officerName = session?.user.name ?? 'Municipal Officer'
+  const designation = session?.user.designation ?? 'Municipal Officer'
 
   return (
     <div className="min-h-screen bg-paper">
@@ -86,17 +78,17 @@ export function OfficerLayout() {
         <div className="space-y-2 border-t border-white/10 p-3">
           <div className="rounded-xl bg-white/5 p-3 text-xs leading-relaxed text-forest-100/80">
             <p className="flex items-center gap-1.5 font-semibold text-white">
-              <ShieldCheck className="h-3.5 w-3.5" /> Officer account
+              <ShieldCheck className="h-3.5 w-3.5" /> {officerName}
             </p>
-            <p className="mt-1">Changes update the citizen timeline in this browser session.</p>
+            <p className="mt-1 truncate">{designation}</p>
           </div>
-          <Link
-            to="/app/dashboard"
-            onClick={() => setRole('citizen')}
-            className="flex min-h-10 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-forest-100 transition hover:bg-white/10"
+          <button
+            type="button"
+            onClick={logout}
+            className="flex min-h-10 w-full items-center gap-2 rounded-xl px-3 text-xs font-semibold text-forest-100 transition hover:bg-white/10"
           >
-            <ArrowLeft className="h-4 w-4" /> Switch to citizen app
-          </Link>
+            <LogOut className="h-4 w-4" /> Sign out
+          </button>
         </div>
       </aside>
 
@@ -114,7 +106,7 @@ export function OfficerLayout() {
             </div>
             <div className="flex items-center gap-2">
               <LanguageToggle compact />
-              <Link
+              <NavLink
                 to="/officer/queue"
                 className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ink-900/10 bg-white text-ink-700 transition hover:bg-paper"
                 aria-label={`Grievance queue, ${open} open`}
@@ -125,18 +117,25 @@ export function OfficerLayout() {
                     {open}
                   </span>
                 ) : null}
-              </Link>
+              </NavLink>
               <span className="flex h-10 items-center gap-2 rounded-xl border border-ink-900/10 bg-white px-2.5">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-forest-100 text-[10px] font-bold text-forest-800">
-                  {initials('Arun Prakash')}
+                  {initials(officerName)}
                 </span>
                 <span className="hidden text-xs font-medium text-ink-700 sm:block">
-                  A. Prakash
-                  <span className="ml-1 inline-flex items-center gap-0.5 text-ink-400">
-                    <UserRound className="h-3 w-3" /> Officer
-                  </span>
+                  {officerName}
+                  <span className="ml-1 text-ink-400">· Officer</span>
                 </span>
               </span>
+              <button
+                type="button"
+                onClick={logout}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ink-900/10 bg-white text-ink-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                aria-label="Sign out"
+                title="Sign out"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
             </div>
           </div>
         </header>

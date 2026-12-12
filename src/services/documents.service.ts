@@ -1,12 +1,12 @@
 import { readinessFor } from '../lib/eligibility'
 import { delay } from '../lib/mock-client'
-import { DEMO_DOCUMENTS } from '../mocks/documents'
+import { SAMPLE_DOCUMENTS } from '../mocks/documents'
 import { SCHEMES } from '../mocks/schemes'
 import type { DocumentReadiness, DocumentRecord, DocumentType } from '../types'
 
-/** GET /api/documents wallet records (fictional metadata only). */
+/** GET /api/documents wallet records (masked metadata only). */
 export async function fetchDocuments(): Promise<DocumentRecord[]> {
-  return delay(DEMO_DOCUMENTS.map((doc) => ({ ...doc })))
+  return delay(SAMPLE_DOCUMENTS.map((doc) => ({ ...doc })))
 }
 
 /**
@@ -37,7 +37,7 @@ export async function addDocument(input: {
           ...record,
           status: 'available' as const,
           maskedReference: 'XXXX-XXXX-0000',
-          note: 'Demo record added locally. No document file is uploaded.',
+          note: 'Saved to your document wallet. No file is uploaded.',
         }
       : record,
   )

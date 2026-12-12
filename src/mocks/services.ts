@@ -3,8 +3,8 @@ import type { LpgConnection, RationInfo, ServiceRequest } from '../types'
 const daysFromNow = (d: number) => new Date(Date.now() + d * 86400_000).toISOString()
 const daysAgo = (d: number) => new Date(Date.now() - d * 86400_000).toISOString()
 
-/** All values are fictional demonstration data. */
-export const DEMO_RATION: RationInfo = {
+/** Service details for the preconfigured citizen sample account. */
+export const SAMPLE_RATION: RationInfo = {
   cardNumberMasked: 'XXXX-XXXX-1193',
   cardType: 'Priority Household (PHH)',
   shop: {
@@ -26,7 +26,7 @@ export const DEMO_RATION: RationInfo = {
   membersLinked: 4,
 }
 
-export const DEMO_LPG: LpgConnection = {
+export const SAMPLE_LPG: LpgConnection = {
   connectionMasked: 'XXXX-XXXX-7734',
   provider: 'Bharatgas',
   consumerNumberMasked: 'XXXX-XXXX-2218',
@@ -43,7 +43,7 @@ export const DEMO_LPG: LpgConnection = {
   subsidyStatus: 'linked',
 }
 
-export const SEED_SERVICE_REQUESTS: ServiceRequest[] = [
+export const SAMPLE_SERVICE_REQUESTS: ServiceRequest[] = [
   {
     id: 'req-9001',
     type: 'lpg-booking',

@@ -1,6 +1,6 @@
 import type { DocumentMeta, DocumentRecord, DocumentType } from '../types'
 
-/** Fictional document metadata. No real identity numbers are stored. */
+/** Document metadata. No real identity numbers are stored. */
 export const DOCUMENT_META: DocumentMeta[] = [
   {
     type: 'aadhaar',
@@ -83,8 +83,8 @@ export const DOCUMENT_META_MAP: Record<DocumentType, DocumentMeta> = DOCUMENT_ME
 
 export const HUB_DOCUMENTS = DOCUMENT_META.filter((doc) => doc.inHub)
 
-/** Demo document wallet for the preconfigured profile. */
-export const DEMO_DOCUMENTS: DocumentRecord[] = [
+/** Document wallet for the sample citizen account. */
+export const SAMPLE_DOCUMENTS: DocumentRecord[] = [
   {
     type: 'aadhaar',
     maskedReference: 'XXXX-XXXX-4821',
@@ -149,8 +149,8 @@ export const DEMO_DOCUMENTS: DocumentRecord[] = [
   },
 ]
 
-export function demoDocumentTypes(): DocumentType[] {
-  return DEMO_DOCUMENTS.filter((doc) => doc.status === 'verified' || doc.status === 'available').map(
+export function sampleDocumentTypes(): DocumentType[] {
+  return SAMPLE_DOCUMENTS.filter((doc) => doc.status === 'verified' || doc.status === 'available').map(
     (doc) => doc.type,
   )
 }

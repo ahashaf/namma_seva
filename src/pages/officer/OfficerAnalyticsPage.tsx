@@ -16,7 +16,6 @@ import {
 } from 'recharts'
 import { AlertTriangle, CheckCircle2, ClipboardList, Clock, TrendingUp } from 'lucide-react'
 import { PageHeader } from '../../components/shared/PageHeader'
-import { DemoNotice } from '../../components/shared/DemoBadge'
 import { StatCard } from '../../components/shared/StatCard'
 import { ErrorState } from '../../components/shared/ErrorState'
 import { Skeleton } from '../../components/ui/skeleton'
@@ -182,10 +181,6 @@ export function OfficerAnalyticsPage() {
         </>
       )}
 
-      <DemoNotice>
-        These charts are illustrative. They are not official municipal performance metrics and do not
-        represent real service-level agreements.
-      </DemoNotice>
-    </div>
+          </div>
   )
 }

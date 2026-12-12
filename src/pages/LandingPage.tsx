@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   Accessibility,
   ArrowRight,
@@ -27,7 +27,6 @@ import {
 } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { Badge } from '../components/ui/badge'
-import { useAppStore } from '../store/useAppStore'
 import { cn } from '../lib/utils'
 import type { AssistantCard } from '../types'
 
@@ -61,7 +60,7 @@ const promptExamples = [
       subtitle: '₹5,00,000 காப்பீடு',
       body: 'குறைந்த வருமான குடும்பங்களுக்கான மருத்துவக் காப்பீடு.',
       status: 'eligible',
-      meta: 'சாத்தியமான தகுதி · டெமோ',
+      meta: 'சாத்தியமான தகுதி',
       actions: [
         { label: 'தகுதியைப் பார்க்க', to: '/app/schemes/pm-jay', variant: 'primary' },
         { label: 'ஆவணங்கள்', to: '/app/documents' },
@@ -88,29 +87,21 @@ const promptExamples = [
 ]
 
 export function LandingPage() {
-  const navigate = useNavigate()
-  const startDemo = useAppStore((state) => state.startDemo)
-
-  const enterDemo = (role: 'citizen' | 'officer') => {
-    startDemo(role)
-    navigate(role === 'officer' ? '/officer' : '/app/dashboard')
-  }
-
   return (
     <>
-      <Hero onDemo={() => enterDemo('citizen')} />
+      <Hero />
       <TrustStrip />
       <Features />
       <HowItWorks />
       <LanguageSection />
       <PrivacySection />
-      <RoleSection onDemo={enterDemo} />
-      <FinalCta onDemo={() => enterDemo('citizen')} />
+      <RoleSection />
+      <FinalCta />
     </>
   )
 }
 
-function Hero({ onDemo }: { onDemo: () => void }) {
+function Hero() {
   return (
     <section className="relative overflow-hidden border-b border-ink-900/[0.06]">
       <div
@@ -136,17 +127,19 @@ function Hero({ onDemo }: { onDemo: () => void }) {
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Button asChild size="lg">
-              <Link to="/onboarding">
-                Get Started <ArrowRight />
+              <Link to="/register">
+                Get started <ArrowRight />
               </Link>
             </Button>
-            <Button size="lg" variant="outline" onClick={onDemo}>
-              <Sparkles /> Explore Platform
+            <Button asChild size="lg" variant="outline">
+              <Link to="/login">
+                <ShieldCheck /> Sign in
+              </Link>
             </Button>
           </div>
           <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-500">
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-emeraldteal-700" /> No real Aadhaar or ID numbers
+              <ShieldCheck className="h-4 w-4 text-emeraldteal-700" /> One secure account for every service
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Languages className="h-4 w-4 text-emeraldteal-700" /> English · தமிழ்
@@ -291,7 +284,7 @@ function HeroAssistant() {
         </div>
       </div>
       <p className="mt-3 text-center text-[11px] text-ink-500">
-        Interactive preview · uses the guided assistant
+        Ask a question to see how Namma Seva guides the next step
       </p>
     </div>
   )
@@ -301,8 +294,8 @@ function TrustStrip() {
   const items = [
     { value: '9', label: 'schemes mapped to central & state categories' },
     { value: '5', label: 'stages in the shared grievance lifecycle' },
-    { value: '2', label: 'languages plus illustrative Tanglish understanding' },
-    { value: '0', label: 'real identity numbers collected or stored' },
+    { value: '2', label: 'languages supported across the interface' },
+    { value: '1', label: 'account for every benefit and civic service' },
   ]
   return (
     <section className="border-b border-ink-900/[0.06] bg-white">
@@ -342,7 +335,7 @@ const features = [
   {
     icon: Store,
     title: 'Everyday services',
-    body: 'Ration entitlements, fair price shop details and simulated LPG bookings in the same trusted workspace.',
+    body: 'Ration entitlements, fair price shop details and LPG refill bookings in the same trusted workspace.',
   },
   {
     icon: ListChecks,
@@ -394,19 +387,19 @@ function HowItWorks() {
     {
       icon: UserRound,
       title: 'Tell us about you',
-      body: 'Answer six short questions in English or Tamil. Skip anything you do not want to share. Use a saved profile to look around instantly.',
+      body: 'Answer a few short questions in English or Tamil. Skip anything you do not want to share.',
       note: 'Takes about 2 minutes',
     },
     {
       icon: Sparkles,
       title: 'See what applies',
-      body: 'The assistant compares your profile with a synthetic scheme catalogue. You get a preliminary result, the reasoning and what is missing.',
-      note: 'No official approval claimed',
+      body: 'The assistant compares your profile with the scheme catalogue. You get a preliminary result, the reasoning and what is missing.',
+      note: 'Preliminary guidance',
     },
     {
       icon: CheckCircle2,
       title: 'Act with confidence',
-      body: 'Prepare documents, book a simulated refill, or report a civic issue. Track everything to a resolved state in My Actions.',
+      body: 'Prepare documents, book a refill, or report a civic issue. Track everything to a resolved state in My Actions.',
       note: 'One shared activity trail',
     },
   ]
@@ -475,10 +468,9 @@ function LanguageSection() {
             ))}
           </div>
           <div className="mt-3 rounded-2xl border border-ink-900/10 bg-white p-4">
-            <p className="text-sm font-semibold text-ink-900">Illustrative Tanglish</p>
+            <p className="text-sm font-semibold text-ink-900">Tanglish support</p>
             <p className="mt-1 text-xs text-ink-500">
-              The assistant recognises common mixed phrases. This is a small rule set, not a
-              production language model.
+              The assistant also recognises common mixed English–Tamil phrases.
             </p>
             <p className="mt-3 rounded-lg bg-paper px-3 py-2 text-xs text-ink-700">
               “Enakku enna scheme laam kidaikkum?” → entitlement guidance
@@ -489,7 +481,7 @@ function LanguageSection() {
         <div className="space-y-3">
           {[
             { icon: Accessibility, title: 'Large, deliberate targets', body: 'Primary controls use at least 44 px height, with visible focus rings and no hover-only actions.' },
-            { icon: Volume2, title: 'Read-aloud option', body: 'Assistant replies include a simulated read-aloud control and text alternatives for every action.' },
+            { icon: Volume2, title: 'Read-aloud option', body: 'Assistant replies include a read-aloud control and a text alternative for every action.' },
             { icon: EyeIcon, title: 'High contrast and larger text', body: 'Accessibility settings in the profile can enlarge text and increase contrast across the workspace.' },
             { icon: CircleHelp, title: 'Plain-language explanations', body: 'Eligibility results say what passed, what failed and what to do next. No unexplained jargon.' },
           ].map((item) => {
@@ -528,13 +520,13 @@ function PrivacySection() {
             Trust is a design requirement
           </h2>
           <p className="mt-3 max-w-md text-base leading-relaxed text-forest-100/85">
-            This prototype never asks for Aadhaar numbers, biometrics or real document files. Every
-            record is fictional and stays in your browser.
+            Namma Seva never asks for Aadhaar numbers, biometrics or document uploads. You decide
+            what to share, and you can change your mind at any time.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
-            <Badge className="border-white/15 bg-white/10 text-forest-50">No real IDs</Badge>
-            <Badge className="border-white/15 bg-white/10 text-forest-50">Local browser state</Badge>
+            <Badge className="border-white/15 bg-white/10 text-forest-50">No Aadhaar numbers</Badge>
             <Badge className="border-white/15 bg-white/10 text-forest-50">Consent controls</Badge>
+            <Badge className="border-white/15 bg-white/10 text-forest-50">You own your data</Badge>
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -542,7 +534,7 @@ function PrivacySection() {
             { icon: Lock, title: 'Minimal data', body: 'Only a first name, age band, district and household details — all editable or skippable.' },
             { icon: ShieldCheck, title: 'No official claim', body: 'Results are marked preliminary. The app never says a benefit is approved.' },
             { icon: MapPin, title: 'Location by choice', body: 'Civic reports use a typed address or preset location. No background tracking.' },
-            { icon: FileText, title: 'Masked references', body: 'Document cards show fictional, masked references only. No uploads leave the browser.' },
+            { icon: FileText, title: 'Masked references', body: 'Document cards show masked references only. No document file is uploaded.' },
           ].map((item) => {
             const Icon = item.icon
             return (
@@ -559,7 +551,7 @@ function PrivacySection() {
   )
 }
 
-function RoleSection({ onDemo }: { onDemo: (role: 'citizen' | 'officer') => void }) {
+function RoleSection() {
   return (
     <section className="container-page py-16 lg:py-20">
       <div className="max-w-2xl">
@@ -582,8 +574,10 @@ function RoleSection({ onDemo }: { onDemo: (role: 'citizen' | 'officer') => void
             Onboarding, personalised dashboard, assistant, scheme discovery, documents, Civic Lens,
             ration and LPG services, and an action centre.
           </p>
-          <Button className="mt-5 w-full sm:w-auto" onClick={() => onDemo('citizen')}>
-            Enter as citizen <ArrowRight />
+          <Button asChild className="mt-5 w-full sm:w-auto">
+            <Link to="/login">
+              Sign in as citizen <ArrowRight />
+            </Link>
           </Button>
         </div>
         <div className="rounded-2xl border border-ink-900/10 bg-white p-6">
@@ -595,8 +589,10 @@ function RoleSection({ onDemo }: { onDemo: (role: 'citizen' | 'officer') => void
             Complaint queue, filters, photo evidence, AI summary, department routing, duplicate
             indicators, status controls and basic resolution analytics.
           </p>
-          <Button variant="outline" className="mt-5 w-full sm:w-auto" onClick={() => onDemo('officer')}>
-            Enter as officer <ArrowRight />
+          <Button asChild variant="outline" className="mt-5 w-full sm:w-auto">
+            <Link to="/login">
+              Sign in as officer <ArrowRight />
+            </Link>
           </Button>
         </div>
       </div>
@@ -604,7 +600,7 @@ function RoleSection({ onDemo }: { onDemo: (role: 'citizen' | 'officer') => void
   )
 }
 
-function FinalCta({ onDemo }: { onDemo: () => void }) {
+function FinalCta() {
   return (
     <section className="container-page pb-20">
       <div className="relative overflow-hidden rounded-3xl bg-forest-700 px-6 py-12 text-center sm:px-12">
@@ -617,20 +613,15 @@ function FinalCta({ onDemo }: { onDemo: () => void }) {
           Start with a question. Leave with a next step.
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-forest-100/85">
-          Set up a two-minute citizen profile, or jump straight into the preconfigured citizen account.
-          No real data is needed at any point.
+          Create an account in under a minute and pick up your benefits, documents and complaints
+          from any device.
         </p>
         <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
           <Button asChild size="lg" className="bg-white text-forest-800 hover:bg-forest-50">
-            <Link to="/onboarding">Get Started</Link>
+            <Link to="/register">Create your account</Link>
           </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            className="border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
-            onClick={onDemo}
-          >
-            Explore the platform
+          <Button asChild size="lg" variant="outline" className="border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white">
+            <Link to="/login">Sign in</Link>
           </Button>
         </div>
       </div>

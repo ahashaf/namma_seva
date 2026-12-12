@@ -1,9 +1,7 @@
-import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Bell,
-  Building2,
   FileCheck2,
   LayoutDashboard,
   ListChecks,
@@ -17,7 +15,6 @@ import {
 } from 'lucide-react'
 import { Logo } from '../shared/Logo'
 import { LanguageToggle } from '../shared/LanguageToggle'
-import { DemoBadge } from '../shared/DemoBadge'
 import { Avatar, AvatarFallback } from '../ui/avatar'
 import {
   DropdownMenu,
@@ -28,6 +25,8 @@ import {
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu'
 import { useAppStore } from '../../store/useAppStore'
+import { useAuthStore } from '../../store/useAuthStore'
+import { useLogout } from '../../auth/useLogout'
 import { cn, initials } from '../../lib/utils'
 
 const primaryNav = [
@@ -56,14 +55,12 @@ const mobileNav = [
 export function CitizenLayout() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const logout = useLogout()
   const citizen = useAppStore((state) => state.citizen)
   const notifications = useAppStore((state) => state.notifications)
-  const setRole = useAppStore((state) => state.setRole)
+  const session = useAuthStore((state) => state.session)
   const unread = notifications.filter((item) => !item.read).length
-
-  useEffect(() => {
-    setRole('citizen')
-  }, [setRole])
+  const displayName = citizen.name || session?.user.name || 'Citizen'
 
   return (
     <div className="min-h-screen bg-paper">
@@ -97,20 +94,23 @@ export function CitizenLayout() {
           </SidebarGroup>
         </nav>
         <div className="border-t border-ink-900/10 p-3">
-          <div className="rounded-xl bg-forest-50 p-3">
-            <div className="flex items-center gap-2">
-              <DemoBadge label="Demo mode" />
+          <div className="rounded-xl border border-ink-900/10 bg-paper/70 p-3">
+            <div className="flex items-center gap-2.5">
+              <Avatar className="h-8 w-8">
+                <AvatarFallback className="text-[11px]">{initials(displayName)}</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-ink-900">{displayName}</p>
+                <p className="truncate text-[11px] text-ink-500">Citizen account</p>
+              </div>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-forest-800/80">
-              You are using a preconfigured citizen profile. No real data is stored.
-            </p>
-            <Link
-              to="/officer"
-              onClick={() => setRole('officer')}
-              className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-forest-800 hover:underline"
+            <button
+              type="button"
+              onClick={logout}
+              className="mt-3 flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-ink-900/10 bg-white text-xs font-semibold text-ink-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
             >
-              <Building2 className="h-3.5 w-3.5" /> Open officer console
-            </Link>
+              <LogOut className="h-3.5 w-3.5" /> Sign out
+            </button>
           </div>
         </div>
       </aside>
@@ -124,7 +124,9 @@ export function CitizenLayout() {
             <div className="hidden min-w-0 items-center gap-2 text-sm text-ink-500 lg:flex">
               <span className="font-medium text-ink-700">Citizen workspace</span>
               <span aria-hidden="true">/</span>
-              <span className="truncate">{citizen.district ? `${citizen.district}, ${citizen.state}` : 'Citizen profile'}</span>
+              <span className="truncate">
+                {citizen.district ? `${citizen.district}, ${citizen.state}` : 'Your account'}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <LanguageToggle compact />
@@ -148,24 +150,21 @@ export function CitizenLayout() {
                     aria-label="Open profile menu"
                   >
                     <Avatar>
-                      <AvatarFallback>{initials(citizen.name || 'Citizen User')}</AvatarFallback>
+                      <AvatarFallback>{initials(displayName)}</AvatarFallback>
                     </Avatar>
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel>{citizen.name || 'Citizen'}</DropdownMenuLabel>
+                  <DropdownMenuLabel>{displayName}</DropdownMenuLabel>
                   <DropdownMenuItem onClick={() => navigate('/app/profile')}>
                     <UserRound /> Profile and settings
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/officer')}>
-                    <Building2 /> Switch to officer console
+                  <DropdownMenuItem onClick={() => navigate('/onboarding')}>
+                    <Menu /> Update profile
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => navigate('/onboarding')}>
-                    <Menu /> Rebuild profile
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/')}>
-                    <LogOut /> Exit to landing page
+                  <DropdownMenuItem onClick={logout}>
+                    <LogOut /> Sign out
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -260,7 +259,7 @@ function SidebarLink({
         )
       }
     >
-      <Icon className="h-4.5 w-4.5 h-[18px] w-[18px]" />
+      <Icon className="h-[18px] w-[18px]" />
       <span className="flex-1">{label}</span>
       {badge ? (
         <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-600 px-1 text-[10px] font-bold text-white">

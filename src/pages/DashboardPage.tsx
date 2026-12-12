@@ -24,16 +24,16 @@ import { Button } from '../components/ui/button'
 import { Card, CardContent } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Skeleton } from '../components/ui/skeleton'
-import { DemoBadge, DemoNotice } from '../components/shared/DemoBadge'
 import { EligibilityBadge, DocumentStatusBadge, GrievanceStatusBadge } from '../components/shared/StatusBadge'
 import { EmptyState } from '../components/shared/EmptyState'
 import { useAppStore } from '../store/useAppStore'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { getRecommendations } from '../services/schemes.service'
 import { DOCUMENT_META_MAP, HUB_DOCUMENTS } from '../mocks/documents'
-import { DEMO_LPG, DEMO_RATION } from '../mocks/services'
+import { SAMPLE_LPG, SAMPLE_RATION } from '../mocks/services'
 import { daysUntil, formatDate, formatDateTime, relativeTime } from '../lib/utils'
 import { cn } from '../lib/utils'
+import { useVoiceDictation } from '../lib/speech'
 import type { DocumentType } from '../types'
 
 const quickAccess = [
@@ -49,7 +49,6 @@ export function DashboardPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [prompt, setPrompt] = useState('')
-  const [listening, setListening] = useState(false)
 
   const citizen = useAppStore((state) => state.citizen)
   const documents = useAppStore((state) => state.documents)
@@ -57,6 +56,7 @@ export function DashboardPage() {
   const actions = useAppStore((state) => state.actions)
   const savedSchemeIds = useAppStore((state) => state.savedSchemeIds)
   const language = useAppStore((state) => state.language)
+  const linkedUtilities = useAppStore((state) => state.linkedUtilities)
 
   const availableDocs = useMemo(
     () =>
@@ -114,19 +114,7 @@ export function DashboardPage() {
     navigate('/app/assistant', { state: { prompt: prompt.trim() } })
   }
 
-  const simulateVoice = () => {
-    if (listening) return
-    setListening(true)
-    toast.info('Listening… (simulated)', { description: 'Voice input preview.' })
-    window.setTimeout(() => {
-      setPrompt(
-        language === 'ta'
-          ? 'எனக்கு என்ன அரசு உதவிகள் கிடைக்கும்?'
-          : 'What government schemes am I eligible for?',
-      )
-      setListening(false)
-    }, 1500)
-  }
+  const { listening, toggle: toggleVoice } = useVoiceDictation(language, setPrompt)
 
   return (
     <div className="space-y-6">
@@ -134,7 +122,6 @@ export function DashboardPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <p className="eyebrow">Citizen dashboard</p>
-            <DemoBadge />
           </div>
           <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-ink-900 sm:text-[28px]">
             {greeting}
@@ -171,14 +158,14 @@ export function DashboardPage() {
             <div className="mt-4 flex items-center gap-2 rounded-xl bg-white p-1.5 shadow-sm">
               <button
                 type="button"
-                onClick={simulateVoice}
+                onClick={toggleVoice}
                 className={cn(
                   'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition',
                   listening
                     ? 'bg-amber-600 text-white animate-pulse-soft'
                     : 'bg-forest-50 text-forest-800 hover:bg-forest-100',
                 )}
-                aria-label="Start simulated voice input"
+                aria-label="Start voice input"
                 aria-pressed={listening}
               >
                 <Mic className="h-4 w-4" />
@@ -392,20 +379,24 @@ export function DashboardPage() {
             </h2>
             <Card>
               <CardContent className="space-y-3 p-4">
-                <ReminderRow
-                  icon={ShoppingBasket}
-                  title="Ration collection"
-                  detail={`${DEMO_RATION.distributionMonth} · ${DEMO_RATION.shop.name}`}
-                  meta={`${daysUntil(DEMO_RATION.reminderDate)} days left`}
-                  to="/app/services?tab=ration"
-                />
-                <ReminderRow
-                  icon={Flame}
-                  title="LPG refill estimate"
-                  detail={`Last refill ${formatDate(DEMO_LPG.lastRefill?.deliveredOn ?? '')} · ${DEMO_LPG.provider}`}
-                  meta={`${daysUntil(DEMO_LPG.estimatedNextRefill)} days left`}
-                  to="/app/services?tab=lpg"
-                />
+                {linkedUtilities.ration ? (
+                  <ReminderRow
+                    icon={ShoppingBasket}
+                    title="Ration collection"
+                    detail={`${SAMPLE_RATION.distributionMonth} · ${SAMPLE_RATION.shop.name}`}
+                    meta={`${daysUntil(SAMPLE_RATION.reminderDate)} days left`}
+                    to="/app/services?tab=ration"
+                  />
+                ) : null}
+                {linkedUtilities.lpg ? (
+                  <ReminderRow
+                    icon={Flame}
+                    title="LPG refill estimate"
+                    detail={`Last refill ${formatDate(SAMPLE_LPG.lastRefill?.deliveredOn ?? '')} · ${SAMPLE_LPG.provider}`}
+                    meta={`${daysUntil(SAMPLE_LPG.estimatedNextRefill)} days left`}
+                    to="/app/services?tab=lpg"
+                  />
+                ) : null}
                 <ReminderRow
                   icon={CalendarClock}
                   title="Income certificate"
@@ -423,7 +414,6 @@ export function DashboardPage() {
             </Card>
           </section>
 
-          <DemoNotice />
         </aside>
       </div>
 

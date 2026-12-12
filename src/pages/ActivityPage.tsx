@@ -22,7 +22,6 @@ import {
   X,
 } from 'lucide-react'
 import { PageHeader } from '../components/shared/PageHeader'
-import { DemoNotice } from '../components/shared/DemoBadge'
 import { EligibilityBadge, GrievanceStatusBadge, ServiceStatusBadge } from '../components/shared/StatusBadge'
 import { EmptyState } from '../components/shared/EmptyState'
 import { StatusTimeline } from '../components/shared/Timeline'
@@ -37,7 +36,7 @@ import { useAppStore } from '../store/useAppStore'
 import { assessScheme } from '../lib/eligibility'
 import { SCHEMES } from '../mocks/schemes'
 import { GRIEVANCE_CATEGORY_LABELS } from '../mocks/grievances'
-import { DEMO_LPG, DEMO_RATION } from '../mocks/services'
+import { SAMPLE_LPG, SAMPLE_RATION } from '../mocks/services'
 import { cn, formatDate, formatDateTime } from '../lib/utils'
 import type { ActionCategory, ActionStatus, Grievance, Priority } from '../types'
 
@@ -64,6 +63,7 @@ export function ActivityPage() {
   const reopenAction = useAppStore((state) => state.reopenAction)
   const confirmResolution = useAppStore((state) => state.confirmResolution)
   const reopenGrievance = useAppStore((state) => state.reopenGrievance)
+  const linkedUtilities = useAppStore((state) => state.linkedUtilities)
 
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<ActionCategory | 'all'>('all')
@@ -115,16 +115,16 @@ export function ActivityPage() {
     {
       id: 'rem-ration',
       title: 'Ration collection',
-      detail: `${DEMO_RATION.distributionMonth} · ${DEMO_RATION.shop.name}`,
-      date: DEMO_RATION.reminderDate,
+      detail: `${SAMPLE_RATION.distributionMonth} · ${SAMPLE_RATION.shop.name}`,
+      date: SAMPLE_RATION.reminderDate,
       icon: ShoppingBasket,
       to: '/app/services?tab=ration',
     },
     {
       id: 'rem-lpg',
       title: 'LPG refill estimate',
-      detail: DEMO_LPG.provider,
-      date: DEMO_LPG.estimatedNextRefill,
+      detail: SAMPLE_LPG.provider,
+      date: SAMPLE_LPG.estimatedNextRefill,
       icon: Flame,
       to: '/app/services?tab=lpg',
     },
@@ -136,7 +136,11 @@ export function ActivityPage() {
       icon: FileCheck2,
       to: '/app/documents',
     },
-  ]
+  ].filter((reminder) => {
+    if (reminder.id === 'rem-ration') return linkedUtilities.ration
+    if (reminder.id === 'rem-lpg') return linkedUtilities.lpg
+    return true
+  })
 
   const handleComplete = (id: string, title: string) => {
     completeAction(id)
@@ -574,7 +578,6 @@ export function ActivityPage() {
               </CardContent>
             </Card>
           </div>
-          <DemoNotice />
         </TabsContent>
       </Tabs>
 

@@ -32,7 +32,6 @@ export const SCHEMES: Scheme[] = [
       'Track the connection status with the distributor reference.',
     ],
     processingTime: 'Roughly 2–3 weeks after KYC verification',
-    demo: true,
   },
   {
     id: 'pm-kisan',
@@ -58,7 +57,6 @@ export const SCHEMES: Scheme[] = [
       'Submit bank account details for direct transfer.',
     ],
     processingTime: '4–6 weeks for verification',
-    demo: true,
   },
   {
     id: 'nsap-old-age',
@@ -83,7 +81,6 @@ export const SCHEMES: Scheme[] = [
       'Collect the acknowledgement and track the sanction.',
     ],
     processingTime: '30–45 days',
-    demo: true,
   },
   {
     id: 'tn-old-age-pension',
@@ -110,7 +107,6 @@ export const SCHEMES: Scheme[] = [
       'Complete the field verification by the local revenue officer.',
     ],
     processingTime: '30–60 days',
-    demo: true,
   },
   {
     id: 'pm-jay',
@@ -135,7 +131,6 @@ export const SCHEMES: Scheme[] = [
       'Carry the e-card to an empanelled hospital.',
     ],
     processingTime: 'Same day e-card at a CSC',
-    demo: true,
   },
   {
     id: 'tn-cmchis',
@@ -161,7 +156,6 @@ export const SCHEMES: Scheme[] = [
       'Keep the card ready for hospital admission.',
     ],
     processingTime: '1–2 weeks',
-    demo: true,
   },
   {
     id: 'post-matric-scholarship',
@@ -187,7 +181,6 @@ export const SCHEMES: Scheme[] = [
       'Upload community and income certificates.',
     ],
     processingTime: 'One academic term',
-    demo: true,
   },
   {
     id: 'pmay-gramin',
@@ -212,7 +205,6 @@ export const SCHEMES: Scheme[] = [
       'Open the linked bank account for instalments.',
     ],
     processingTime: '2–3 months for sanction',
-    demo: true,
   },
   {
     id: 'tn-community-scholarship',
@@ -238,7 +230,6 @@ export const SCHEMES: Scheme[] = [
       'Submit the institute bonafide certificate.',
     ],
     processingTime: '3–4 weeks',
-    demo: true,
   },
 ]
 

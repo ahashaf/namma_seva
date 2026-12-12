@@ -4,7 +4,7 @@ const daysFromNow = (d: number) => new Date(Date.now() + d * 86400_000).toISOStr
 const daysAgo = (d: number) => new Date(Date.now() - d * 86400_000).toISOString()
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString()
 
-export const SEED_ACTIONS: ActionItem[] = [
+export const SAMPLE_ACTIONS: ActionItem[] = [
   {
     id: 'act-1',
     title: 'Add your community certificate',
@@ -76,7 +76,7 @@ export const SEED_ACTIONS: ActionItem[] = [
   },
 ]
 
-export const SEED_NOTIFICATIONS: AppNotification[] = [
+export const SAMPLE_NOTIFICATIONS: AppNotification[] = [
   {
     id: 'ntf-1',
     title: 'New scheme recommendation',

@@ -1,13 +1,17 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { DEMO_CITIZEN, EMPTY_CITIZEN } from '../mocks/citizen'
-import { DEMO_DOCUMENTS } from '../mocks/documents'
-import { SEED_ACTIONS, SEED_NOTIFICATIONS } from '../mocks/actions'
-import { SEED_GRIEVANCES } from '../mocks/grievances'
-import { SEED_SERVICE_REQUESTS } from '../mocks/services'
-import { createGrievance, patchGrievanceStatus } from '../services/grievances.service'
-import { bookCylinder, reportRationIssue } from '../services/utilities.service'
+import { toast } from 'sonner'
+import { DEMO_CITIZEN_ID, IS_LIVE_API, isBackendCitizenId } from '../lib/api-config'
+import { EMPTY_CITIZEN, SAMPLE_CITIZEN } from '../mocks/citizen'
+import { SAMPLE_DOCUMENTS } from '../mocks/documents'
+import { SAMPLE_ACTIONS, SAMPLE_NOTIFICATIONS } from '../mocks/actions'
+import { SAMPLE_GRIEVANCES } from '../mocks/grievances'
+import { SAMPLE_SERVICE_REQUESTS } from '../mocks/services'
+import { registerCitizen, updateCitizenProfile } from '../services/citizens.service'
+import { createGrievance, listGrievances, patchGrievanceStatus } from '../services/grievances.service'
+import { bookCylinder, listServiceRequests, reportRationIssue } from '../services/utilities.service'
 import { uid } from '../lib/utils'
+import type { AuthSession } from '../auth/types'
 import type {
   ActionItem,
   AppNotification,
@@ -35,13 +39,20 @@ interface AppState {
   notifications: AppNotification[]
   serviceRequests: ServiceRequest[]
   chat: ChatMessage[]
+  /** Ration and LPG records are only present when the account is linked. */
+  linkedUtilities: { ration: boolean; lpg: boolean }
 
-  setRole: (role: Role) => void
   setLanguage: (language: Language) => void
   updateCitizen: (patch: Partial<CitizenProfile>) => void
+  /** Persists profile edits to the API in live mode; local-only otherwise. */
+  saveCitizenProfile: (profile: CitizenProfile) => Promise<void>
+  /** Loads complaints and service requests from MongoDB. No-op in local mode. */
+  syncFromBackend: () => Promise<void>
   completeOnboarding: (profile: CitizenProfile) => void
-  startDemo: (role: Role) => void
-  resetDemo: () => void
+  /** Loads the workspace that belongs to the signed-in account. */
+  applySession: (session: AuthSession) => void
+  /** Clears all workspace data when the session ends. */
+  clearWorkspace: () => void
 
   addDocument: (type: DocumentType) => void
   toggleSavedScheme: (schemeId: string) => void
@@ -73,46 +84,95 @@ interface AppState {
   clearChat: () => void
 }
 
-const seedCitizen = (): CitizenProfile => ({
-  ...DEMO_CITIZEN,
-  household: { ...DEMO_CITIZEN.household, circumstances: [...DEMO_CITIZEN.household.circumstances] },
-  documents: [...DEMO_CITIZEN.documents],
-  consent: { ...DEMO_CITIZEN.consent },
-  accessibility: { ...DEMO_CITIZEN.accessibility },
-  notificationPrefs: { ...DEMO_CITIZEN.notificationPrefs },
+const cloneCitizenProfile = (profile: CitizenProfile): CitizenProfile => ({
+  ...profile,
+  household: { ...profile.household, circumstances: [...profile.household.circumstances] },
+  documents: [...profile.documents],
+  consent: { ...profile.consent },
+  accessibility: { ...profile.accessibility },
+  notificationPrefs: { ...profile.notificationPrefs },
 })
 
-const seedDocuments = (): DocumentRecord[] => DEMO_DOCUMENTS.map((doc) => ({ ...doc }))
+const seedDocuments = (): DocumentRecord[] => SAMPLE_DOCUMENTS.map((doc) => ({ ...doc }))
 const seedGrievances = (): Grievance[] =>
-  SEED_GRIEVANCES.map((item) => ({
+  SAMPLE_GRIEVANCES.map((item) => ({
     ...item,
     location: { ...item.location },
     aiAnalysis: { ...item.aiAnalysis },
     timeline: item.timeline.map((entry) => ({ ...entry })),
   }))
-const seedActions = (): ActionItem[] => SEED_ACTIONS.map((item) => ({ ...item }))
+const seedActions = (): ActionItem[] => SAMPLE_ACTIONS.map((item) => ({ ...item }))
 const seedNotifications = (): AppNotification[] =>
-  SEED_NOTIFICATIONS.map((item) => ({ ...item }))
+  SAMPLE_NOTIFICATIONS.map((item) => ({ ...item }))
 
-const initialData = () => ({
+const emptyWorkspace = () => ({
   role: 'citizen' as Role,
   language: 'en' as Language,
-  citizen: seedCitizen(),
-  documents: seedDocuments(),
-  savedSchemeIds: ['pm-ujjwala', 'pm-jay'],
-  actions: seedActions(),
-  grievances: seedGrievances(),
-  notifications: seedNotifications(),
-  serviceRequests: SEED_SERVICE_REQUESTS.map((item) => ({ ...item })),
+  citizen: cloneCitizenProfile({ ...EMPTY_CITIZEN }),
+  documents: [] as DocumentRecord[],
+  savedSchemeIds: [] as string[],
+  actions: [] as ActionItem[],
+  grievances: [] as Grievance[],
+  notifications: [] as AppNotification[],
+  serviceRequests: [] as ServiceRequest[],
   chat: [] as ChatMessage[],
+  linkedUtilities: { ration: false, lpg: false },
 })
+
+/** Workspace for the preconfigured citizen sample account. */
+const sampleCitizenWorkspace = (session: AuthSession) => {
+  const citizen: CitizenProfile = cloneCitizenProfile({
+    ...SAMPLE_CITIZEN,
+    // The API reserves this id for the sample citizen, which has no stored profile.
+    id: DEMO_CITIZEN_ID,
+    name: session.user.name,
+    email: session.user.email,
+    phone: session.user.phone,
+    onboardingComplete: true,
+  })
+  return {
+    role: 'citizen' as Role,
+    language: citizen.language,
+    citizen,
+    documents: seedDocuments(),
+    savedSchemeIds: ['pm-ujjwala', 'pm-jay'],
+    actions: seedActions(),
+    // In live mode complaints and requests come from MongoDB (see syncFromBackend).
+    grievances: IS_LIVE_API ? [] : seedGrievances(),
+    notifications: seedNotifications(),
+    serviceRequests: IS_LIVE_API ? [] : SAMPLE_SERVICE_REQUESTS.map((item) => ({ ...item })),
+    chat: [] as ChatMessage[],
+    linkedUtilities: { ration: true, lpg: true },
+  }
+}
+
+/** Workspace for the preconfigured officer sample account. */
+const sampleOfficerWorkspace = () => ({
+  ...emptyWorkspace(),
+  role: 'officer' as Role,
+  grievances: IS_LIVE_API ? [] : seedGrievances(),
+})
+
+/** A newly registered citizen starts with an empty workspace. */
+const newCitizenWorkspace = (session: AuthSession) => ({
+  ...emptyWorkspace(),
+  role: 'citizen' as Role,
+  citizen: cloneCitizenProfile({
+    ...EMPTY_CITIZEN,
+    id: session.user.id,
+    name: session.user.name,
+    email: session.user.email,
+    phone: session.user.phone,
+  }),
+})
+
+let lastSyncErrorAt = 0
 
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
-      ...initialData(),
+      ...emptyWorkspace(),
 
-      setRole: (role) => set({ role }),
       setLanguage: (language) => {
         set({
           language,
@@ -120,32 +180,80 @@ export const useAppStore = create<AppState>()(
         })
       },
       updateCitizen: (patch) => set({ citizen: { ...get().citizen, ...patch } }),
+
+      saveCitizenProfile: async (profile) => {
+        const current = get().citizen
+        if (!IS_LIVE_API || !isBackendCitizenId(current.id)) {
+          set({ citizen: { ...current, ...profile } })
+          return
+        }
+        const saved = await updateCitizenProfile(current.id, profile)
+        set({ citizen: { ...current, ...saved } })
+      },
+
+      syncFromBackend: async () => {
+        if (!IS_LIVE_API) return
+        const { role, citizen } = get()
+
+        try {
+          if (role === 'officer') {
+            set({ grievances: await listGrievances() })
+            return
+          }
+          if (!citizen.onboardingComplete) return
+
+          let citizenId = citizen.id
+          if (!isBackendCitizenId(citizenId)) {
+            // A profile completed while the app was offline has no database id yet.
+            const saved = await registerCitizen(citizen)
+            set({ citizen: { ...citizen, ...saved } })
+            citizenId = saved.id
+          }
+          if (!isBackendCitizenId(citizenId)) return
+
+          const [grievances, serviceRequests] = await Promise.all([
+            listGrievances({ citizenId }),
+            listServiceRequests(citizenId),
+          ])
+          set({ grievances, serviceRequests })
+        } catch (error) {
+          const now = Date.now()
+          if (now - lastSyncErrorAt > 8000) {
+            lastSyncErrorAt = now
+            toast.error('Could not load your saved data', {
+              description: error instanceof Error ? error.message : 'Please try again.',
+            })
+          }
+        }
+      },
+
       completeOnboarding: (profile) =>
         set({
           citizen: { ...profile, onboardingComplete: true },
           language: profile.language,
           role: 'citizen',
         }),
-      startDemo: (role) => {
-        const language = get().language
-        set({
-          ...initialData(),
-          role,
-          language,
-          citizen: { ...seedCitizen(), language },
-        })
-      },
-      resetDemo: () => set({ ...initialData(), language: 'en' }),
 
-      addDocument: (type) =>
+      applySession: (session) => {
+        if (session.user.role === 'officer') {
+          set(session.user.isSample ? sampleOfficerWorkspace() : { ...emptyWorkspace(), role: 'officer' })
+        } else {
+          set(session.user.isSample ? sampleCitizenWorkspace(session) : newCitizenWorkspace(session))
+        }
+        if (IS_LIVE_API) void get().syncFromBackend()
+      },
+
+      clearWorkspace: () => set(emptyWorkspace()),
+
+      addDocument: (type) => {
         set({
           documents: get().documents.map((doc) =>
             doc.type === type
               ? {
                   ...doc,
                   status: 'available',
-                  maskedReference: 'XXXX-XXXX-0000',
-                  note: 'Demo record added locally. No file is uploaded or stored remotely.',
+                  maskedReference: `XXXX-XXXX-${Math.floor(1000 + Math.random() * 9000)}`,
+                  note: 'Saved to your document wallet. No file is uploaded or stored remotely.',
                 }
               : doc,
           ),
@@ -155,7 +263,17 @@ export const useAppStore = create<AppState>()(
               ? get().citizen.documents
               : [...get().citizen.documents, type],
           },
-        }),
+        })
+
+        const { citizen } = get()
+        if (IS_LIVE_API && isBackendCitizenId(citizen.id)) {
+          updateCitizenProfile(citizen.id, { documents: citizen.documents }).catch((error: unknown) => {
+            toast.error('Could not save this document', {
+              description: error instanceof Error ? error.message : 'Please try again.',
+            })
+          })
+        }
+      },
 
       toggleSavedScheme: (schemeId) =>
         set({
@@ -189,7 +307,7 @@ export const useAppStore = create<AppState>()(
 
       submitGrievance: async (draft) => {
         const citizen = get().citizen
-        const grievance = await createGrievance(draft, citizen)
+        const grievance = await createGrievance({ ...draft, clientRequestId: draft.clientRequestId ?? uid('req') }, citizen)
         const notification: AppNotification = {
           id: uid('ntf'),
           title: `Complaint ${grievance.reference} submitted`,
@@ -278,22 +396,24 @@ export const useAppStore = create<AppState>()(
         }),
 
       requestCylinderBooking: async () => {
-        const request = await bookCylinder()
+        const citizenId = get().citizen.id
+        const request = await bookCylinder(citizenId, uid('req'))
         set({ serviceRequests: [request, ...get().serviceRequests] })
         get().pushNotification({
           title: 'Cylinder booking requested',
-          body: `Reference ${request.reference}. This is a simulated booking, not a real order.`,
+          body: `Reference ${request.reference}. The distributor will confirm your delivery slot.`,
           category: 'service',
           to: '/app/services?tab=lpg',
         })
         return request
       },
       submitRationIssue: async (description) => {
-        const request = await reportRationIssue(description)
+        const citizenId = get().citizen.id
+        const request = await reportRationIssue(description, citizenId, uid('req'))
         set({ serviceRequests: [request, ...get().serviceRequests] })
         get().pushNotification({
           title: 'Ration issue reported',
-          body: `Reference ${request.reference}. The demo fair price shop desk will review it.`,
+          body: `Reference ${request.reference}. The fair price shop desk will review it.`,
           category: 'service',
           to: '/app/services?tab=ration',
         })
@@ -304,8 +424,16 @@ export const useAppStore = create<AppState>()(
       clearChat: () => set({ chat: [] }),
     }),
     {
-      name: 'namma-seva-demo-v1',
+      name: 'namma-seva-workspace-v1',
       version: 1,
+      // In live mode complaints and requests live in MongoDB. Keeping them out of
+      // localStorage also avoids stale data and the storage quota (photos are large).
+      partialize: (state) =>
+        IS_LIVE_API ? { ...state, grievances: [], serviceRequests: [] } : state,
+      merge: (persisted, current) => {
+        const merged = { ...current, ...(persisted as Partial<AppState>) }
+        return IS_LIVE_API ? { ...merged, grievances: [], serviceRequests: [] } : merged
+      },
     },
   ),
 )

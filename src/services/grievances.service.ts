@@ -1,5 +1,7 @@
+import { API_ROUTES, IS_LIVE_API } from '../lib/api-config'
+import { apiRequest } from '../lib/http'
 import { delay } from '../lib/mock-client'
-import { GRIEVANCE_STATUS_LABELS, SEED_GRIEVANCES } from '../mocks/grievances'
+import { GRIEVANCE_STATUS_LABELS, SAMPLE_GRIEVANCES } from '../mocks/grievances'
 import type {
   AiVisionAnalysis,
   CitizenProfile,
@@ -43,10 +45,9 @@ function categoryFromText(text: string) {
 }
 
 /**
- * POST /api/civic/analyze
- * Simulated vision analysis. Deterministic mock output keyed by the citizen's
- * category hint or file name. A real model can replace `analyzeCivicImage`
- * without changing the Civic Lens UI.
+ * Local vision analysis. Deterministic output keyed by the citizen's category
+ * hint or description. The API is not involved; a real model can replace this
+ * function without touching the Civic Lens UI.
  */
 export async function analyzeCivicImage(input: {
   fileName?: string
@@ -80,14 +81,30 @@ export async function analyzeCivicImage(input: {
   )
 }
 
-/**
- * POST /api/grievances
- * Creates a grievance with a demo reference and the first timeline entry.
- */
+/** POST /api/grievances — stores the complaint in MongoDB in live mode. */
 export async function createGrievance(
   draft: GrievanceDraft,
   citizen: Pick<CitizenProfile, 'id' | 'name'>,
 ): Promise<Grievance> {
+  if (IS_LIVE_API) {
+    return apiRequest<Grievance>(API_ROUTES.grievances, {
+      method: 'POST',
+      body: {
+        citizenId: citizen.id,
+        citizenName: citizen.name,
+        category: draft.category,
+        title: draft.title,
+        description: draft.description,
+        location: draft.location,
+        photoUrl: draft.photoUrl,
+        photoLabel: draft.photoLabel,
+        analysis: draft.analysis,
+        priority: draft.priority,
+        clientRequestId: draft.clientRequestId,
+      },
+    })
+  }
+
   const now = new Date().toISOString()
   const reference = `NS-GRV-${Math.floor(1000 + Math.random() * 8999)}`
   const timeline: GrievanceTimelineEntry[] = [
@@ -104,7 +121,7 @@ export async function createGrievance(
       id: `grv-${Date.now()}`,
       reference,
       citizenId: citizen.id,
-      citizenName: citizen.name || 'Demo citizen',
+      citizenName: citizen.name || 'Citizen',
       category: draft.category,
       title: draft.title || TITLE_BY_CATEGORY[draft.category],
       description: draft.description,
@@ -135,26 +152,43 @@ export async function createGrievance(
   )
 }
 
-/** GET /api/grievances dataset. The store holds the working copy. */
-export async function listGrievances(): Promise<Grievance[]> {
-  return delay(SEED_GRIEVANCES.map((item) => ({ ...item })))
+/**
+ * GET /api/grievances
+ * Pass `citizenId` for one citizen's complaints; omit it for the officer queue.
+ * In local mode this returns the bundled dataset; the store holds the working copy.
+ */
+export async function listGrievances(params?: { citizenId?: string }): Promise<Grievance[]> {
+  if (IS_LIVE_API) {
+    return apiRequest<Grievance[]>(API_ROUTES.grievances, {
+      query: { citizenId: params?.citizenId },
+    })
+  }
+  return delay(SAMPLE_GRIEVANCES.map((item) => ({ ...item })))
 }
 
 /** GET /api/grievances/:id */
 export async function getGrievance(id: string): Promise<Grievance | null> {
-  return delay(SEED_GRIEVANCES.find((item) => item.id === id) ?? null)
+  if (IS_LIVE_API) return apiRequest<Grievance>(API_ROUTES.grievance(id))
+  return delay(SAMPLE_GRIEVANCES.find((item) => item.id === id) ?? null)
 }
 
 /**
  * PATCH /api/grievances/:id/status
- * Returns an updated grievance with a new timeline entry. The caller writes it
- * back to the shared store, so the citizen timeline updates at the same time.
+ * Returns the updated grievance with its new timeline entry. The caller writes
+ * it back to the shared store, so the citizen timeline updates immediately.
  */
 export async function patchGrievanceStatus(
   grievance: Grievance,
   update: GrievanceStatusUpdate,
   actor = 'Municipal officer',
 ): Promise<Grievance> {
+  if (IS_LIVE_API) {
+    return apiRequest<Grievance>(API_ROUTES.grievanceStatus(grievance.id), {
+      method: 'PATCH',
+      body: { ...update, actor },
+    })
+  }
+
   const now = new Date().toISOString()
   const nextStatus: GrievanceStatus = update.status
   const nextTimeline: GrievanceTimelineEntry[] = [
@@ -183,6 +217,8 @@ export async function patchGrievanceStatus(
 
 /** GET /api/grievances/stats — officer analytics aggregation. */
 export async function getOfficerStats(grievances: Grievance[]): Promise<OfficerStats> {
+  if (IS_LIVE_API) return apiRequest<OfficerStats>(API_ROUTES.grievanceStats)
+
   const open = grievances.filter((item) => item.status !== 'resolved').length
   const resolved = grievances.filter((item) => item.status === 'resolved').length
 

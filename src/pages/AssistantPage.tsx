@@ -17,13 +17,13 @@ import {
 import { Button } from '../components/ui/button'
 import { Badge } from '../components/ui/badge'
 import { PageHeader } from '../components/shared/PageHeader'
-import { DemoBadge, DemoNotice } from '../components/shared/DemoBadge'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { EligibilityBadge, GrievanceStatusBadge } from '../components/shared/StatusBadge'
 import { ErrorState } from '../components/shared/ErrorState'
 import { useAppStore } from '../store/useAppStore'
 import { getAssistantReply } from '../services/assistant.service'
 import { cn, uid } from '../lib/utils'
+import { useVoiceDictation } from '../lib/speech'
 import type { AssistantCard, ChatMessage } from '../types'
 
 const suggestedQuestions = {
@@ -57,7 +57,6 @@ export function AssistantPage() {
 
   const [input, setInput] = useState('')
   const [thinking, setThinking] = useState(false)
-  const [listening, setListening] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [attachment, setAttachment] = useState<{ name: string; url: string } | null>(null)
   const [speakingId, setSpeakingId] = useState<string | null>(null)
@@ -153,19 +152,7 @@ export function AssistantPage() {
     setSpeakingId(null)
   }
 
-  const simulateVoice = () => {
-    if (listening) return
-    setListening(true)
-    window.setTimeout(() => {
-      setInput(
-        language === 'ta'
-          ? 'எனக்கு என்ன அரசு உதவிகள் கிடைக்கும்?'
-          : 'What government schemes am I eligible for?',
-      )
-      setListening(false)
-      toast.info('Simulated voice input added to the message box.')
-    }, 1400)
-  }
+  const { listening, toggle: toggleVoice } = useVoiceDictation(language, setInput)
 
   const attachImage = (file?: File) => {
     if (!file) return
@@ -196,7 +183,6 @@ export function AssistantPage() {
         description="English, Tamil or Tanglish. Answers include structured next actions you can open directly."
         actions={
           <>
-            <DemoBadge label="Assistant" />
             {chat.length ? (
               <Button variant="outline" size="sm" onClick={() => setConfirmClear(true)}>
                 <Trash2 /> Clear chat
@@ -261,11 +247,7 @@ export function AssistantPage() {
                 ))}
               </div>
               <div className="mt-4">
-                <DemoNotice>
-                  Responses come from a mock intent engine with the synthetic scheme catalogue. They are
-                  not official advice or an approval decision.
-                </DemoNotice>
-              </div>
+                              </div>
             </div>
           ) : null}
 
@@ -345,14 +327,14 @@ export function AssistantPage() {
               />
               <button
                 type="button"
-                onClick={simulateVoice}
+                onClick={toggleVoice}
                 className={cn(
                   'flex h-11 w-11 items-center justify-center rounded-xl border transition',
                   listening
                     ? 'border-amber-300 bg-amber-50 text-amber-700 animate-pulse-soft'
                     : 'border-ink-900/10 text-ink-600 hover:bg-paper',
                 )}
-                aria-label="Simulated voice input"
+                aria-label="Voice input"
                 aria-pressed={listening}
               >
                 <Mic className="h-4 w-4" />

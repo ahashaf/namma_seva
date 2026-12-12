@@ -10,5 +10,14 @@ const allowedHosts = (process.env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS ?? '')
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  server: allowedHosts.length ? { allowedHosts } : {},
+  server: {
+    ...(allowedHosts.length ? { allowedHosts } : {}),
+    proxy: {
+      // The Express API in backend/ runs on 5000. Set VITE_API_MODE=live to use it.
+      '/api': {
+        target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:5000',
+        changeOrigin: true,
+      },
+    },
+  },
 })

@@ -3,18 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   Accessibility,
-  Building2,
   Check,
   Globe,
+  LogOut,
   NotebookPen,
-  RotateCcw,
   ShieldCheck,
-  Trash2,
   UserRound,
 } from 'lucide-react'
 import { PageHeader } from '../components/shared/PageHeader'
-import { DemoBadge, DemoNotice } from '../components/shared/DemoBadge'
-import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Input } from '../components/ui/input'
@@ -24,6 +20,9 @@ import { Switch } from '../components/ui/switch'
 import { Separator } from '../components/ui/separator'
 import { Badge } from '../components/ui/badge'
 import { useAppStore } from '../store/useAppStore'
+import { useAuthStore } from '../store/useAuthStore'
+import { useLogout } from '../auth/useLogout'
+import { ApiError } from '../lib/http'
 import {
   CIRCUMSTANCE_OPTIONS,
   DISTRICTS_BY_STATE,
@@ -43,10 +42,10 @@ export function ProfilePage() {
   const citizen = useAppStore((state) => state.citizen)
   const language = useAppStore((state) => state.language)
   const documents = useAppStore((state) => state.documents)
-  const updateCitizen = useAppStore((state) => state.updateCitizen)
+  const saveCitizenProfile = useAppStore((state) => state.saveCitizenProfile)
   const setLanguage = useAppStore((state) => state.setLanguage)
-  const setRole = useAppStore((state) => state.setRole)
-  const resetDemo = useAppStore((state) => state.resetDemo)
+  const session = useAuthStore((state) => state.session)
+  const logout = useLogout()
 
   const [draft, setDraft] = useState<CitizenProfile>({
     ...citizen,
@@ -56,11 +55,12 @@ export function ProfilePage() {
     notificationPrefs: { ...citizen.notificationPrefs },
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [resetOpen, setResetOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   const districts = draft.state ? DISTRICTS_BY_STATE[draft.state] ?? [] : []
 
-  const save = () => {
+  const save = async () => {
+    if (saving) return
     const next: Record<string, string> = {}
     if (!draft.name.trim() || draft.name.trim().length < 2) next.name = 'Enter a name with at least 2 characters.'
     if (!draft.age || Number(draft.age) < 1 || Number(draft.age) > 120) next.age = 'Enter an age between 1 and 120.'
@@ -71,9 +71,22 @@ export function ProfilePage() {
       toast.error('Some profile details need attention')
       return
     }
-    updateCitizen(draft)
-    setLanguage(draft.language)
-    toast.success('Profile saved', { description: 'Your demo profile and preferences are updated.' })
+
+    setSaving(true)
+    try {
+      await saveCitizenProfile(draft)
+      setLanguage(draft.language)
+      toast.success('Profile saved', { description: 'Your details and preferences are updated.' })
+    } catch (error) {
+      if (error instanceof ApiError && Object.keys(error.fieldErrors).length > 0) {
+        setErrors(error.fieldErrors)
+      }
+      toast.error('Could not save your profile', {
+        description: error instanceof Error ? error.message : 'Please try again.',
+      })
+    } finally {
+      setSaving(false)
+    }
   }
 
   const toggleCircumstance = (value: Circumstance) => {
@@ -102,12 +115,11 @@ export function ProfilePage() {
     <div className="space-y-5">
       <PageHeader
         eyebrow="Profile and settings"
-        title="Your demo profile"
-        description="Edit household details, language, notifications, accessibility and consent. Nothing is sent to a government system."
+        title="Your profile"
+        description="Manage your household details, language, notifications, accessibility and consent preferences."
         actions={
           <>
-            <DemoBadge label="Fictional profile" />
-            <Button size="sm" onClick={save}>
+            <Button size="sm" onClick={() => void save()} disabled={saving}>
               <Check /> Save changes
             </Button>
           </>
@@ -404,7 +416,7 @@ export function ProfilePage() {
             </CardHeader>
             <CardContent className="space-y-3">
               <SettingRow
-                title="Demo data use accepted"
+                title="Data use consent accepted"
                 checked={draft.consent.dataUseAccepted}
                 onChange={(value) => setDraft({ ...draft, consent: { ...draft.consent, dataUseAccepted: value } })}
                 compact
@@ -416,7 +428,7 @@ export function ProfilePage() {
                 compact
               />
               <SettingRow
-                title="Anonymous prototype analytics"
+                title="Anonymous usage analytics"
                 checked={draft.consent.analyticsOptIn}
                 onChange={(value) => setDraft({ ...draft, consent: { ...draft.consent, analyticsOptIn: value } })}
                 compact
@@ -427,7 +439,7 @@ export function ProfilePage() {
                   {draft.consent.consentDate ? ` Consent recorded ${new Date(draft.consent.consentDate).toLocaleDateString('en-IN')}.` : ''}
                 </p>
               </div>
-              <Button variant="outline" size="sm" onClick={save} className="w-full">
+              <Button variant="outline" size="sm" onClick={() => void save()} disabled={saving} className="w-full">
                 Save privacy settings
               </Button>
             </CardContent>
@@ -436,89 +448,50 @@ export function ProfilePage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-forest-700" /> Demo roles
+                <UserRound className="h-4 w-4 text-forest-700" /> Account
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-xs leading-relaxed text-ink-500">
-                Both roles share the same demo data. Officer status changes appear in your citizen
-                timeline.
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-start"
-                onClick={() => {
-                  setRole('officer')
-                  navigate('/officer')
-                }}
-              >
-                <Building2 /> Open municipal officer console
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-start"
-                onClick={() => {
-                  setRole('citizen')
-                  navigate('/app/dashboard')
-                }}
-              >
-                <UserRound /> Continue as citizen
-              </Button>
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            <CardContent className="space-y-3">
+              <div className="rounded-xl border border-ink-900/10 bg-paper/70 p-3">
+                <p className="text-sm font-semibold text-ink-900">{session?.user.name ?? draft.name}</p>
+                <p className="mt-0.5 truncate text-xs text-ink-500">{session?.user.email}</p>
+                <p className="truncate text-xs text-ink-500">{session?.user.phone}</p>
+                <Badge variant="muted" className="mt-2">
+                  Citizen account
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
                 <Badge variant="muted">{activeDocuments.length} document records</Badge>
-                <Badge variant="muted">Demo profile</Badge>
+                <Badge variant="muted">{draft.household.householdSize || 0} household members</Badge>
               </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => navigate('/onboarding')}
+              >
+                <NotebookPen /> Update profile details
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-red-700 hover:bg-red-50 hover:text-red-800"
+                onClick={logout}
+              >
+                <LogOut /> Sign out
+              </Button>
             </CardContent>
           </Card>
 
-          <Card className="border-red-200">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-red-800">
-                <Trash2 className="h-4 w-4" /> Demo data
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs leading-relaxed text-ink-500">
-                Reset actions, complaints, saved schemes, notifications and the profile to the original
-                demo state.
-              </p>
-              <div className="mt-3 flex flex-col gap-2">
-                <Button variant="outline" size="sm" onClick={() => setResetOpen(true)}>
-                  <RotateCcw /> Reset all demo data
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => navigate('/onboarding')}>
-                  Rebuild profile from scratch
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          <DemoNotice />
         </aside>
       </div>
 
       <div className="flex justify-end">
-        <Button onClick={save} size="lg">
+        <Button onClick={() => void save()} size="lg" disabled={saving}>
           <Check /> Save changes
         </Button>
       </div>
 
-      <ConfirmDialog
-        open={resetOpen}
-        onOpenChange={setResetOpen}
-        title="Reset all demo data?"
-        description="This clears this browser's demo state and restores the sample profile, documents, complaints and notifications. It cannot be undone."
-        confirmLabel="Reset demo"
-        tone="danger"
-        onConfirm={() => {
-          resetDemo()
-          setResetOpen(false)
-          toast.success('Demo data reset')
-          navigate('/app/dashboard')
-        }}
-      />
     </div>
   )
 }
