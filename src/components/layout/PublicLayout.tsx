@@ -55,6 +55,9 @@ export function PublicLayout() {
             <div className="hidden sm:block">
               <LanguageToggle compact />
             </div>
+            <Button asChild size="sm" variant="outline" className="hidden sm:inline-flex">
+              <Link to="/login">Sign in</Link>
+            </Button>
             <Button asChild size="sm" className="hidden sm:inline-flex">
               <Link to="/onboarding">Get Started</Link>
             </Button>

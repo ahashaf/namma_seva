@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import {
-  Users, ArrowRight, Mail, Lock, Eye, EyeOff
+  Users, ArrowRight, Phone, Lock, Eye, EyeOff
 } from 'lucide-react'
 import { toast } from 'sonner'
 import './login.css'
@@ -153,15 +153,15 @@ export function LoginPage() {
           <form onSubmit={handleLogin}>
 
             <div className="form-group">
-              <label htmlFor="email">Email</label>
+              <label htmlFor="email">Phone Number</label>
 
               <div className="input-wrapper">
-                <Mail size={23} />
+                <Phone size={23} />
 
                 <input
                   id="email"
-                  type="email"
-                  placeholder="you@example.com"
+                  type="tel"
+                  placeholder="9876543210"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
