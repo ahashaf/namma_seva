@@ -9,9 +9,7 @@ import {
   Building2,
   FileCheck2,
   Languages,
-  ShieldCheck,
-  Sparkles,
-  UserRound,
+  ShieldCheck,  UserRound,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../components/ui/button'
@@ -153,31 +151,7 @@ export function OnboardingPage() {
             ))}
           </ul>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-          <p className="flex items-center gap-2 text-sm font-semibold text-white">
-            <Sparkles className="h-4 w-4 text-amber-400" /> In a hurry?
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-forest-100/80">
-            Open a preconfigured demo profile as a citizen or municipal officer.
-          </p>
-          <div className="mt-3 flex flex-col gap-2">
-            <Button
-              size="sm"
-              className="justify-start bg-white text-forest-800 hover:bg-forest-50"
-              onClick={() => enterDemo('citizen')}
-            >
-              <UserRound /> Enter citizen demo
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="justify-start border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
-              onClick={() => enterDemo('officer')}
-            >
-              <Building2 /> Enter officer demo
-            </Button>
-          </div>
-        </div>
+        
       </aside>
 
       <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-8 lg:py-12">
