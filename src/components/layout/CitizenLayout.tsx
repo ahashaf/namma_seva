@@ -7,7 +7,6 @@ import {
   ListChecks,
   LogOut,
   Megaphone,
-  Menu,
   Search,
   Sparkles,
   Store,
@@ -158,9 +157,6 @@ export function CitizenLayout() {
                   <DropdownMenuLabel>{displayName}</DropdownMenuLabel>
                   <DropdownMenuItem onClick={() => navigate('/app/profile')}>
                     <UserRound /> Profile and settings
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/app/profile')}>
-                    <Menu /> Update profile
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={logout}>
