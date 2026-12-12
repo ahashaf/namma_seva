@@ -70,7 +70,7 @@ export function NotificationsPage() {
               variant="outline"
               onClick={() => {
                 markAllNotificationsRead()
-                toast.success('All demo notifications marked as read')
+                toast.success('All notifications marked as read')
               }}
               disabled={!unread}
             >
@@ -126,7 +126,7 @@ export function NotificationsPage() {
         <EmptyState
           icon={BellOff}
           title={unreadOnly ? 'No unread notifications' : 'No notifications in this category'}
-          description="New demo updates will appear here. You can change reminder preferences in your profile."
+          description="New updates will appear here. You can change reminder preferences in your profile."
           action={
             <Button asChild size="sm" variant="outline">
               <Link to="/app/profile">

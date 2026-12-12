@@ -57,7 +57,7 @@ export function OfficerComplaintPage() {
         </Button>
         <ErrorState
           title="Complaint not found"
-          description="This demo complaint does not exist. It may have been removed by a data reset."
+          description="This complaint does not exist. It may have been removed by a data reset."
         />
       </div>
     )
@@ -80,7 +80,7 @@ export function OfficerComplaintPage() {
         priority,
         assignedTo,
       },
-      'A. Prakash (demo officer)',
+      'A. Prakash (officer)',
     )
     setSaving(false)
     setNote('')
@@ -123,7 +123,7 @@ export function OfficerComplaintPage() {
       <PageHeader
         eyebrow={`${GRIEVANCE_CATEGORY_LABELS[grievance.category]} · ${grievance.location.ward}`}
         title={grievance.title}
-        description={`Submitted ${formatDateTime(grievance.createdAt)} by ${grievance.citizenName} (demo citizen). Last update ${relativeTime(
+        description={`Submitted ${formatDateTime(grievance.createdAt)} by ${grievance.citizenName} (citizen). Last update ${relativeTime(
           grievance.updatedAt,
         )}.`}
       />
@@ -159,7 +159,7 @@ export function OfficerComplaintPage() {
                 </>
               ) : (
                 <p className="rounded-xl bg-paper p-6 text-center text-sm text-ink-500">
-                  No photo was attached to this demo complaint.
+                  No photo was attached to this complaint.
                 </p>
               )}
               <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-ink-400">
@@ -176,7 +176,7 @@ export function OfficerComplaintPage() {
                 <CardTitle className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-amber-600" /> AI-generated summary
                 </CardTitle>
-                <Badge variant="amber">Mock vision</Badge>
+                <Badge variant="amber">Image analysis</Badge>
               </div>
             </CardHeader>
             <CardContent>
@@ -223,7 +223,7 @@ export function OfficerComplaintPage() {
                     <UserRound className="h-3.5 w-3.5" /> Submitted by
                   </p>
                   <p className="mt-1 text-sm font-medium text-ink-900">{grievance.citizenName}</p>
-                  <p className="text-[11px] text-ink-500">Demo citizen record · no contact data collected</p>
+                  <p className="text-[11px] text-ink-500">Citizen record · no contact data collected</p>
                 </div>
                 <div>
                   <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-400">
@@ -234,7 +234,7 @@ export function OfficerComplaintPage() {
                     {grievance.location.ward}, {grievance.location.city}, {grievance.location.district}
                   </p>
                   <p className="text-[11px] text-ink-400">
-                    Demo coordinates {grievance.location.lat.toFixed(4)}, {grievance.location.lng.toFixed(4)}
+                    Coordinates {grievance.location.lat.toFixed(4)}, {grievance.location.lng.toFixed(4)}
                   </p>
                 </div>
               </div>
@@ -364,7 +364,7 @@ export function OfficerComplaintPage() {
           </Card>
 
           <DemoNotice>
-            Officer actions here update the shared demo store only. Nothing is sent to a real municipal
+            Officer actions here update the shared local store only. Nothing is sent to a real municipal
             system or to the citizen's phone.
           </DemoNotice>
         </aside>

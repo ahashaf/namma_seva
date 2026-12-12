@@ -6,12 +6,12 @@ const daysAgo = (d: number) => new Date(Date.now() - d * 86400_000).toISOString(
 /** All values are fictional demonstration data. */
 export const DEMO_RATION: RationInfo = {
   cardNumberMasked: 'XXXX-XXXX-1193',
-  cardType: 'Priority Household (PHH) — demo',
+  cardType: 'Priority Household (PHH)',
   shop: {
     name: 'Anna Nagar Fair Price Shop No. 12',
     address: '2nd Main Road, Anna Nagar, Madurai — 625020',
     timings: 'Mon–Sat, 8:00 am – 1:00 pm',
-    contact: 'Demo: 0452-000-0000',
+    contact: '0452-000-0000',
   },
   monthlyEntitlement: [
     { item: 'Rice', quantity: '20 kg' },
@@ -28,7 +28,7 @@ export const DEMO_RATION: RationInfo = {
 
 export const DEMO_LPG: LpgConnection = {
   connectionMasked: 'XXXX-XXXX-7734',
-  provider: 'Bharatgas (demo provider)',
+  provider: 'Bharatgas',
   consumerNumberMasked: 'XXXX-XXXX-2218',
   lastRefill: {
     id: 'refill-4410',
@@ -36,7 +36,7 @@ export const DEMO_LPG: LpgConnection = {
     deliveredOn: daysAgo(32),
     status: 'delivered',
     amount: 905,
-    provider: 'Bharatgas (demo)',
+    provider: 'Bharatgas',
   },
   estimatedNextRefill: daysFromNow(6),
   cylindersPerYear: 12,
@@ -50,7 +50,7 @@ export const SEED_SERVICE_REQUESTS: ServiceRequest[] = [
     title: 'LPG refill booking — cylinder delivered',
     status: 'completed',
     createdAt: daysAgo(34),
-    details: 'Delivered to Anna Nagar, Madurai. Demo booking.',
+    details: 'Delivered to Anna Nagar, Madurai.',
     amount: 905,
     reference: 'LPG-4410',
   },
@@ -60,7 +60,7 @@ export const SEED_SERVICE_REQUESTS: ServiceRequest[] = [
     title: 'Ration shop opened late',
     status: 'acknowledged',
     createdAt: daysAgo(8),
-    details: 'Reported that the fair price shop opened after 10 am. Demo issue.',
+    details: 'Reported that the fair price shop opened after 10 am.',
     reference: 'RAT-1125',
   },
 ]

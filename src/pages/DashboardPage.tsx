@@ -117,7 +117,7 @@ export function DashboardPage() {
   const simulateVoice = () => {
     if (listening) return
     setListening(true)
-    toast.info('Listening… (simulated)', { description: 'Voice input is a demo interaction.' })
+    toast.info('Listening… (simulated)', { description: 'Voice input preview.' })
     window.setTimeout(() => {
       setPrompt(
         language === 'ta'
@@ -276,7 +276,7 @@ export function DashboardPage() {
               <h2 id="schemes-for-you" className="text-base font-semibold text-ink-900">
                 {t('dashboard.eligibleSchemes')}
               </h2>
-              <p className="mt-0.5 text-xs text-ink-500">Preliminary demo checks only — not approval.</p>
+              <p className="mt-0.5 text-xs text-ink-500">Preliminary eligibility checks only — not approval.</p>
             </div>
             <Link to="/app/schemes" className="link-quiet text-xs font-semibold">
               {t('common.viewAll')}
@@ -359,7 +359,7 @@ export function DashboardPage() {
             <Card>
               <CardContent className="space-y-3 p-4">
                 {pendingDocs.length === 0 ? (
-                  <p className="text-sm text-ink-500">All core documents are available in the demo wallet.</p>
+                  <p className="text-sm text-ink-500">All core documents are available in your wallet.</p>
                 ) : (
                   pendingDocs.slice(0, 3).map((doc) => {
                     const record = documents.find((item) => item.type === doc.type)
@@ -416,7 +416,7 @@ export function DashboardPage() {
                         )}`
                       : 'Check validity in the Document Hub'
                   }
-                  meta="Demo record"
+                  meta="Saved record"
                   to="/app/documents"
                 />
               </CardContent>
@@ -534,7 +534,7 @@ export function DashboardPage() {
       </section>
 
       <div className="text-xs text-ink-500">
-        Profile last updated in this demo · {formatDate(new Date().toISOString())} ·{' '}
+        Profile last updated · {formatDate(new Date().toISOString())} ·{' '}
         {citizen.documents.length} document types marked available. Pending document types:{' '}
         {(Object.keys(DOCUMENT_META_MAP) as DocumentType[]).length - citizen.documents.length}.
       </div>

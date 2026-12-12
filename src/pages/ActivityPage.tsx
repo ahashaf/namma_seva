@@ -191,7 +191,7 @@ export function ActivityPage() {
           { label: 'Pending tasks', value: actions.filter((a) => a.status !== 'done').length, icon: ListChecks, to: '/app/activity' },
           { label: 'Open complaints', value: openComplaints.length, icon: Megaphone, to: '/app/activity' },
           { label: 'Saved schemes', value: savedSchemeIds.length, icon: Bookmark, to: '/app/schemes' },
-          { label: 'Demo requests', value: serviceRequests.length, icon: ClipboardList, to: '/app/services' },
+          { label: 'Service requests', value: serviceRequests.length, icon: ClipboardList, to: '/app/services' },
         ].map((item) => {
           const Icon = item.icon
           return (
@@ -519,7 +519,7 @@ export function ActivityPage() {
               <CardContent className="p-5">
                 <h2 className="text-sm font-semibold text-ink-900">Service requests</h2>
                 {serviceRequests.length === 0 ? (
-                  <p className="mt-2 text-xs text-ink-500">No service requests in this demo yet.</p>
+                  <p className="mt-2 text-xs text-ink-500">No service requests yet.</p>
                 ) : (
                   <ul className="mt-3 space-y-2">
                     {serviceRequests.map((request) => (

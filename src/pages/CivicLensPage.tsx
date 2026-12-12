@@ -191,7 +191,7 @@ export function CivicLensPage() {
     analysisRun.current = false
     setUploadProgress(100)
     toast.success('Sample photo selected', {
-      description: 'This is a demo photo for the complaint preview.',
+      description: 'Sample street photo attached to preview.',
     })
   }
 
@@ -256,7 +256,7 @@ export function CivicLensPage() {
       district: 'Madurai',
     })
     setErrors({})
-    toast.success('Demo location added', {
+    toast.success('Location added', {
       description: 'The coordinates are illustrative and not from GPS.',
     })
   }
@@ -313,12 +313,12 @@ export function CivicLensPage() {
       setResult(grievance)
       setConfirmOpen(false)
       setStep(6)
-      toast.success('Complaint submitted (demo)', {
+      toast.success('Complaint submitted', {
         description: `Reference ${grievance.reference}. It is now in the ward queue.`,
       })
     } catch {
       toast.error('Submission failed', {
-        description: 'The demo grievance service could not save the complaint. Try again.',
+        description: 'Could not save the complaint. Try again.',
       })
     } finally {
       setSubmitting(false)
@@ -347,7 +347,7 @@ export function CivicLensPage() {
           </span>
           <h1 className="mt-4 text-xl font-bold text-green-950">Complaint submitted</h1>
           <p className="mt-1 text-sm text-green-900/80">
-            Reference <span className="font-semibold">{result.reference}</span> · demo grievance
+            Reference <span className="font-semibold">{result.reference}</span>
             saved to the shared municipal queue.
           </p>
           <div className="mt-3 inline-flex items-center gap-2">
@@ -379,7 +379,7 @@ export function CivicLensPage() {
             <Alert variant="warning" className="mt-4">
               <ShieldAlert className="h-4 w-4" />
               <div>
-                <AlertTitle>About this demo complaint</AlertTitle>
+                <AlertTitle>About this complaint</AlertTitle>
                 <AlertDescription>
                   It is visible in the citizen activity tracker and the municipal officer console. No
                   real municipal system received it. Image analysis does not prove photo authenticity.
@@ -462,7 +462,7 @@ export function CivicLensPage() {
                     Add a photo of the issue
                   </h2>
                   <p className="mt-1 text-sm text-ink-500">
-                    Upload your own image or use one of the demo photos. The image stays in your
+                    Upload your own image or use a preset photo. The image stays in your
                     browser.
                   </p>
                 </div>
@@ -529,7 +529,7 @@ export function CivicLensPage() {
 
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">
-                    Or use a demo photo
+                    Or use a preset photo
                   </p>
                   <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {SAMPLES.map((sample) => (
@@ -578,7 +578,7 @@ export function CivicLensPage() {
                     <Label htmlFor="civic-description">What is the issue?</Label>
                     <Button size="sm" variant="outline" onClick={simulateVoice} aria-pressed={listening}>
                       {listening ? <Loader2 className="animate-spin" /> : <Mic />}
-                      {listening ? 'Listening…' : 'Voice (demo)'}
+                      {listening ? 'Listening…' : 'Voice'}
                     </Button>
                   </div>
                   <Textarea
@@ -630,7 +630,7 @@ export function CivicLensPage() {
                     Confirm the location
                   </h2>
                   <p className="mt-1 text-sm text-ink-500">
-                    Enter a landmark and ward. This demo does not use GPS tracking.
+                    Enter a landmark and ward. GPS tracking is not used.
                   </p>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -682,7 +682,7 @@ export function CivicLensPage() {
                   </div>
                 </div>
                 <Button variant="outline" size="sm" onClick={useDemoLocation}>
-                  <MapPin /> Use demo location
+                  <MapPin /> Use preset location
                 </Button>
                 <div className="relative overflow-hidden rounded-xl border border-ink-900/10 bg-forest-50 p-4">
                   <div
@@ -703,7 +703,7 @@ export function CivicLensPage() {
                     </div>
                   </div>
                   <p className="relative mt-2 text-[10px] text-ink-500">
-                    Illustrative map area · demo coordinates 9.9252, 78.1198
+                    Illustrative map area · coordinates 9.9252, 78.1198
                   </p>
                 </div>
               </section>
@@ -717,10 +717,10 @@ export function CivicLensPage() {
                       Simulated AI analysis
                     </h2>
                     <p className="mt-1 text-sm text-ink-500">
-                      A mock vision model suggests a condition, category and authority.
+                      Image analysis suggests a condition, category and authority.
                     </p>
                   </div>
-                  <Badge variant="amber">Mock vision</Badge>
+                  <Badge variant="amber">Image analysis</Badge>
                 </div>
 
                 {analyzing ? (
@@ -730,7 +730,7 @@ export function CivicLensPage() {
                     </span>
                     <p className="mt-3 text-sm font-medium text-ink-900">Analysing the photo…</p>
                     <p className="mt-1 text-xs text-ink-500">
-                      Checking visible conditions and matching the demo complaint categories.
+                      Checking visible conditions and matching complaint categories.
                     </p>
                     <div className="mx-auto mt-4 max-w-xs space-y-2">
                       <div className="h-2 animate-pulse rounded-full bg-ink-900/10" />
@@ -965,7 +965,7 @@ export function CivicLensPage() {
           <DialogHeader>
             <DialogTitle>Submit this complaint?</DialogTitle>
             <DialogDescription>
-              It will be added to the shared demo queue for {location.ward || 'your ward'}. You can
+              It will be added to the ward queue for {location.ward || 'your ward'}. You can
               track and reopen it later from My Activity.
             </DialogDescription>
           </DialogHeader>

@@ -135,7 +135,7 @@ export async function createGrievance(
   )
 }
 
-/** GET /api/grievances — demo dataset. The store holds the working copy. */
+/** GET /api/grievances dataset. The store holds the working copy. */
 export async function listGrievances(): Promise<Grievance[]> {
   return delay(SEED_GRIEVANCES.map((item) => ({ ...item })))
 }

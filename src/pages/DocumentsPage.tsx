@@ -97,7 +97,7 @@ export function DocumentsPage() {
       addDocument(type)
       setAdding(null)
       setSelected(null)
-      toast.success(`${DOCUMENT_META_MAP[type].label} added as a demo record`, {
+      toast.success(`${DOCUMENT_META_MAP[type].label} added to wallet`, {
         description: 'A fictional masked reference was created locally. No file was uploaded.',
       })
     }, 700)
@@ -245,7 +245,7 @@ export function DocumentsPage() {
                       <div className="flex items-start justify-between gap-2">
                         <dt className="text-ink-500">Used by</dt>
                         <dd className="text-right text-[11px] text-ink-700">
-                          {schemes.length ? `${schemes.length} demo scheme${schemes.length > 1 ? 's' : ''}` : 'No schemes'}
+                          {schemes.length ? `${schemes.length} scheme${schemes.length > 1 ? 's' : ''}` : 'No schemes'}
                         </dd>
                       </div>
                     </dl>
@@ -261,12 +261,12 @@ export function DocumentsPage() {
                       {status === 'missing' ? (
                         <Button size="sm" variant="secondary" onClick={() => handleAdd(meta.type)} disabled={adding === meta.type}>
                           {adding === meta.type ? <RefreshCw className="animate-spin" /> : <Plus />}
-                          {adding === meta.type ? 'Adding…' : 'Add demo record'}
+                          {adding === meta.type ? 'Adding…' : 'Add record'}
                         </Button>
                       ) : status === 'expired' ? (
                         <Button size="sm" variant="secondary" onClick={() => handleAdd(meta.type)} disabled={adding === meta.type}>
                           {adding === meta.type ? <RefreshCw className="animate-spin" /> : <RefreshCw />}
-                          Renew (demo)
+                          Renew
                         </Button>
                       ) : null}
                     </div>
@@ -279,7 +279,7 @@ export function DocumentsPage() {
           <div className="rounded-2xl border border-ink-900/10 bg-white p-4">
             <h2 className="text-sm font-semibold text-ink-900">Supporting records</h2>
             <p className="mt-0.5 text-xs text-ink-500">
-              Additional demo records used by specific schemes. They are not part of the seven core cards.
+              Additional records used by specific schemes. They are not part of the seven core cards.
             </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {DOCUMENT_META.filter((meta) => !meta.inHub).map((meta) => {
@@ -428,7 +428,7 @@ export function DocumentsPage() {
               <Lock className="h-3.5 w-3.5" /> Fictional metadata only
             </p>
             <p className="mt-1 text-xs leading-relaxed">
-              References are masked and created for the demo. No identity numbers, document files or
+              References are masked and masked for privacy. No identity numbers, document files or
               biometric data are collected or stored.
             </p>
           </div>
@@ -446,7 +446,7 @@ export function DocumentsPage() {
               </DialogHeader>
               <div className="mt-4 space-y-3">
                 <div className="flex items-center justify-between rounded-xl bg-paper p-3">
-                  <span className="text-xs text-ink-500">Demo status</span>
+                  <span className="text-xs text-ink-500">Status</span>
                   <DocumentStatusBadge status={selected.status} />
                 </div>
                 <div className="flex items-center justify-between rounded-xl bg-paper p-3">
@@ -457,20 +457,20 @@ export function DocumentsPage() {
                 </div>
                 {selected.issuedOn ? (
                   <div className="flex items-center justify-between rounded-xl bg-paper p-3">
-                    <span className="text-xs text-ink-500">Issued on (demo)</span>
+                    <span className="text-xs text-ink-500">Issued on</span>
                     <span className="text-xs font-medium text-ink-900">{formatDate(selected.issuedOn)}</span>
                   </div>
                 ) : null}
                 {selected.expiresOn ? (
                   <div className="flex items-center justify-between rounded-xl bg-paper p-3">
-                    <span className="text-xs text-ink-500">Expires on (demo)</span>
+                    <span className="text-xs text-ink-500">Expires on</span>
                     <span className="text-xs font-medium text-ink-900">{formatDate(selected.expiresOn)}</span>
                   </div>
                 ) : null}
                 {selected.note ? <p className="text-xs leading-relaxed text-ink-500">{selected.note}</p> : null}
                 <Separator />
                 <div>
-                  <p className="text-xs font-semibold text-ink-900">Required by these demo schemes</p>
+                  <p className="text-xs font-semibold text-ink-900">Required by these schemes</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {schemesUsing(selected.type).length ? (
                       schemesUsing(selected.type).map((scheme) => (
@@ -479,7 +479,7 @@ export function DocumentsPage() {
                         </Badge>
                       ))
                     ) : (
-                      <p className="text-xs text-ink-500">No scheme in the demo catalogue requires this record.</p>
+                      <p className="text-xs text-ink-500">No scheme in the catalogue requires this record.</p>
                     )}
                   </div>
                 </div>
@@ -495,7 +495,7 @@ export function DocumentsPage() {
                 {selected.status === 'missing' || selected.status === 'expired' ? (
                   <Button onClick={() => handleAdd(selected.type)} disabled={adding === selected.type}>
                     {adding === selected.type ? <RefreshCw className="animate-spin" /> : <ShieldCheck />}
-                    {selected.status === 'expired' ? 'Renew demo record' : 'Add demo record'}
+                    {selected.status === 'expired' ? 'Renew record' : 'Add record'}
                   </Button>
                 ) : (
                   <Button variant="outline" onClick={() => setSelected(null)}>

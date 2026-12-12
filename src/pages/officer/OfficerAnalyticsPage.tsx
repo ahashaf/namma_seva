@@ -42,8 +42,8 @@ export function OfficerAnalyticsPage() {
       <PageHeader
         eyebrow="Officer analytics"
         title="Complaint and resolution trends"
-        description="Basic operational reporting for the demo ward. Useful for checking queue balance and category load."
-        actions={<span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-ink-500">Local demo data</span>}
+        description="Basic operational reporting for the ward. Useful for checking queue balance and category load."
+        actions={<span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-ink-500">Ward data</span>}
       />
 
       {error ? (
@@ -57,7 +57,7 @@ export function OfficerAnalyticsPage() {
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Total complaints" value={stats.total} icon={ClipboardList} hint="All demo records" />
+            <StatCard label="Total complaints" value={stats.total} icon={ClipboardList} hint="All ward records" />
             <StatCard label="Open" value={stats.open} icon={AlertTriangle} tone="amber" hint="Not yet resolved" />
             <StatCard label="Resolution rate" value={`${resolutionRate}%`} icon={CheckCircle2} tone="green" hint={`${stats.resolved} resolved`} />
             <StatCard label="Avg. resolution time" value={`${stats.avgResolutionDays} days`} icon={Clock} tone="teal" hint="Creation to resolved" />
@@ -67,7 +67,7 @@ export function OfficerAnalyticsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-forest-700" /> Submitted vs resolved (demo week)
+                  <TrendingUp className="h-4 w-4 text-forest-700" /> Submitted vs resolved (this week)
                 </CardTitle>
               </CardHeader>
               <CardContent className="h-[300px]">
@@ -174,7 +174,7 @@ export function OfficerAnalyticsPage() {
                 </ul>
                 <div className="mt-5 rounded-xl bg-paper p-3 text-[11px] leading-relaxed text-ink-500">
                   Analytics are computed from the same shared dataset used by the citizen app. They reset
-                  with the demo data.
+                  with ward data.
                 </div>
               </CardContent>
             </Card>

@@ -90,14 +90,14 @@ export const DEMO_DOCUMENTS: DocumentRecord[] = [
     maskedReference: 'XXXX-XXXX-4821',
     status: 'verified',
     issuedOn: '2016-08-14',
-    note: 'Demo record — masked reference only.',
+    note: 'Masked reference record.',
   },
   {
     type: 'ration-card',
     maskedReference: 'XXXX-XXXX-1193',
     status: 'available',
     issuedOn: '2019-02-02',
-    note: 'Card type: Priority Household (demo).',
+    note: 'Card type: Priority Household.',
   },
   {
     type: 'income-certificate',
@@ -105,7 +105,7 @@ export const DEMO_DOCUMENTS: DocumentRecord[] = [
     status: 'verified',
     issuedOn: '2025-05-19',
     expiresOn: '2026-05-18',
-    note: 'Demo certificate issued by the taluk office.',
+    note: 'Certificate issued by the taluk office.',
   },
   {
     type: 'community-certificate',
@@ -118,7 +118,7 @@ export const DEMO_DOCUMENTS: DocumentRecord[] = [
     maskedReference: 'XXXX-XXXX-3325',
     status: 'available',
     issuedOn: '2023-11-08',
-    note: 'Demo residence proof for Madurai district.',
+    note: 'Residence proof for Madurai district.',
   },
   {
     type: 'driving-licence',
@@ -133,13 +133,13 @@ export const DEMO_DOCUMENTS: DocumentRecord[] = [
     maskedReference: 'XXXX-XXXX-6204',
     status: 'available',
     issuedOn: '2018-09-30',
-    note: 'Demo voter ID record.',
+    note: 'Voter ID record.',
   },
   {
     type: 'bank-passbook',
     maskedReference: 'XXXX-XXXX-5540',
     status: 'verified',
-    note: 'Demo bank account linked for direct benefit transfer.',
+    note: 'Bank account linked for direct benefit transfer.',
   },
   {
     type: 'land-records',

@@ -283,7 +283,7 @@ export function ServicesPage() {
                       {DEMO_LPG.lastRefill ? formatDate(DEMO_LPG.lastRefill.deliveredOn ?? '') : 'No refill yet'}
                     </p>
                     <p className="text-[11px] text-ink-500">
-                      {DEMO_LPG.lastRefill ? `₹${DEMO_LPG.lastRefill.amount} (demo)` : '—'}
+                      {DEMO_LPG.lastRefill ? `₹${DEMO_LPG.lastRefill.amount}` : '—'}
                     </p>
                   </div>
                   <div className="rounded-xl bg-paper p-3">
@@ -312,7 +312,7 @@ export function ServicesPage() {
 
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button onClick={() => setBookingOpen(true)} disabled={booking}>
-                    <Truck /> Book a cylinder (demo)
+                    <Truck /> Book a cylinder
                   </Button>
                   <Button asChild variant="outline">
                     <a href="https://www.ebharatgas.com/" target="_blank" rel="noreferrer noopener">
@@ -408,7 +408,7 @@ export function ServicesPage() {
               <div className="rounded-2xl border border-ink-900/10 bg-white p-4">
                 <p className="text-sm font-semibold text-ink-900">Need a new connection?</p>
                 <p className="mt-1 text-xs leading-relaxed text-ink-500">
-                  The PM Ujjwala preliminary check may apply to your demo profile.
+                  The PM Ujjwala preliminary check may apply to your profile.
                 </p>
                 <Link to="/app/schemes/pm-ujjwala" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-forest-800 hover:underline">
                   Check Ujjwala <ArrowRight className="h-3 w-3" />
@@ -448,8 +448,8 @@ export function ServicesPage() {
           </DialogHeader>
           <div className="mt-4 space-y-2 rounded-xl bg-paper p-4 text-xs text-ink-600">
             <p className="flex justify-between"><span>Connection</span><span className="font-medium">{DEMO_LPG.connectionMasked}</span></p>
-            <p className="flex justify-between"><span>Estimated amount</span><span className="font-medium">₹{DEMO_LPG.lastRefill?.amount ?? 905} (demo)</span></p>
-            <p className="flex justify-between"><span>Delivery area</span><span className="font-medium">Anna Nagar, Madurai (demo)</span></p>
+            <p className="flex justify-between"><span>Estimated amount</span><span className="font-medium">₹{DEMO_LPG.lastRefill?.amount ?? 905}</span></p>
+            <p className="flex justify-between"><span>Delivery area</span><span className="font-medium">Anna Nagar, Madurai</span></p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setBookingOpen(false)} disabled={booking}>

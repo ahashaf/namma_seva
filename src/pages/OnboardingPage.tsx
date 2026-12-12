@@ -581,7 +581,7 @@ export function OnboardingPage() {
 
               <div className="space-y-3 rounded-xl border border-ink-900/10 bg-white p-4">
                 <SettingRow
-                  title="Share my demo complaint with the officer console"
+                  title="Share my complaint with the officer console"
                   description="Lets the municipal officer view status updates for this browser session."
                   checked={form.consent.shareWithOfficer}
                   onChange={(checked) =>

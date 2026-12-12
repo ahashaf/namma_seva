@@ -41,7 +41,7 @@ export async function reportRationIssue(description: string): Promise<ServiceReq
       title: 'Ration issue reported',
       status: 'open',
       createdAt: now,
-      details: description.trim() || 'Ration issue reported from the citizen app (demo).',
+      details: description.trim() || 'Ration issue reported from the citizen app.',
       reference: `RAT-${Math.floor(1000 + Math.random() * 8999)}`,
     },
     900,

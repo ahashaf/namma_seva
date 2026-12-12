@@ -54,7 +54,7 @@ export function OfficerOverviewPage() {
       <PageHeader
         eyebrow="Officer console"
         title="Ward overview"
-        description="A live view of citizen complaints in the shared demo dataset. Status changes reach the citizen timeline immediately."
+        description="A live view of citizen complaints in the ward dataset. Status changes reach the citizen timeline immediately."
         actions={
           <Button asChild size="sm">
             <Link to="/officer/queue">

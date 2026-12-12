@@ -106,8 +106,8 @@ export function AssistantPage() {
         suggestions: response.suggestions,
       })
     } catch {
-      setError('The demo assistant could not answer. Check the connection and try again.')
-      toast.error('Assistant unavailable', { description: 'The mock assistant service failed.' })
+      setError('The assistant could not answer. Check the connection and try again.')
+      toast.error('Assistant unavailable', { description: 'The assistant service failed.' })
     } finally {
       setThinking(false)
     }
@@ -170,12 +170,12 @@ export function AssistantPage() {
   const attachImage = (file?: File) => {
     if (!file) return
     if (!file.type.startsWith('image/')) {
-      toast.error('Choose an image file', { description: 'PNG or JPEG works best for the demo.' })
+      toast.error('Choose an image file', { description: 'PNG or JPEG works best for uploads.' })
       return
     }
     if (attachment) URL.revokeObjectURL(attachment.url)
     setAttachment({ name: file.name, url: URL.createObjectURL(file) })
-    toast.success('Image attached for the demo', {
+    toast.success('Image attached', {
       description: 'The image stays in your browser. It is not uploaded.',
     })
   }
@@ -196,7 +196,7 @@ export function AssistantPage() {
         description="English, Tamil or Tanglish. Answers include structured next actions you can open directly."
         actions={
           <>
-            <DemoBadge label="Mock assistant" />
+            <DemoBadge label="Assistant" />
             {chat.length ? (
               <Button variant="outline" size="sm" onClick={() => setConfirmClear(true)}>
                 <Trash2 /> Clear chat
@@ -215,7 +215,7 @@ export function AssistantPage() {
             <div>
               <p className="text-sm font-semibold text-ink-900">Namma Seva Assistant</p>
               <p className="text-[11px] text-ink-500">
-                Rule-based demo responses · no live AI model connected
+                Guided scheme & service assistant
               </p>
             </div>
           </div>
@@ -295,7 +295,7 @@ export function AssistantPage() {
                       />
                     ))}
                   </span>
-                  <span className="text-xs text-ink-500">Checking schemes, documents and demo records…</span>
+                  <span className="text-xs text-ink-500">Checking schemes, documents and records…</span>
                 </div>
               </div>
             </div>
@@ -425,7 +425,7 @@ export function AssistantPage() {
         open={confirmClear}
         onOpenChange={setConfirmClear}
         title="Clear this conversation?"
-        description="The demo chat history in this browser will be removed. Saved schemes and complaints stay."
+        description="The chat history in this browser will be removed. Saved schemes and complaints stay."
         confirmLabel="Clear chat"
         tone="danger"
         onConfirm={handleClear}

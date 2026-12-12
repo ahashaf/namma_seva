@@ -13,8 +13,8 @@ export const SCHEMES: Scheme[] = [
     category: 'central',
     domain: 'Energy',
     summary:
-      'A deposit-free LPG connection for women from low-income households, with the first refill and stove support in the demo dataset.',
-    benefit: 'Free LPG connection, first refill and a stove (demo benefit summary).',
+      'A deposit-free LPG connection for women from low-income households, with the first refill and stove support.',
+    benefit: 'Free LPG connection, first refill and a stove.',
     benefitAmount: 'Up to ₹1,600 support',
     tags: ['LPG', 'Women', 'Household'],
     rules: [
@@ -69,7 +69,7 @@ export const SCHEMES: Scheme[] = [
     summary:
       'A monthly pension for citizens aged 60 and above who belong to a below-poverty-line household.',
     benefit: 'Monthly pension credited to the beneficiary bank account.',
-    benefitAmount: '₹200–₹500 per month (demo figure)',
+    benefitAmount: '₹200–₹500 per month',
     tags: ['Pension', 'Senior citizens'],
     rules: [
       { id: 'nsap-age', field: 'age', operator: 'gte', value: 60, label: 'Age 60 years or above' },
@@ -95,7 +95,7 @@ export const SCHEMES: Scheme[] = [
     summary:
       'A state pension top-up for senior citizens residing in Tamil Nadu, distributed through the e-Sevai network.',
     benefit: 'State pension for eligible senior citizens, paid monthly.',
-    benefitAmount: '₹1,200 per month (demo figure)',
+    benefitAmount: '₹1,200 per month',
     tags: ['Pension', 'Tamil Nadu'],
     rules: [
       { id: 'tn-state', field: 'state', operator: 'in', value: ['Tamil Nadu'], label: 'Resident of Tamil Nadu' },
@@ -145,7 +145,7 @@ export const SCHEMES: Scheme[] = [
     state: 'Tamil Nadu',
     domain: 'Health',
     summary:
-      'State health insurance for families in Tamil Nadu with a valid ration card and household income below the demo threshold.',
+      'State health insurance for families in Tamil Nadu with a valid ration card and household income below the income threshold.',
     benefit: 'Cashless treatment at government and empanelled private hospitals.',
     benefitAmount: '₹5,00,000 cover per family per year',
     tags: ['Health', 'Tamil Nadu', 'Ration card'],
@@ -172,7 +172,7 @@ export const SCHEMES: Scheme[] = [
     summary:
       'Financial assistance for students from SC/ST communities pursuing post-matriculation courses.',
     benefit: 'Tuition support and maintenance allowance for eligible students.',
-    benefitAmount: 'Course fee + monthly allowance (demo)',
+    benefitAmount: 'Course fee + monthly allowance',
     tags: ['Students', 'Education', 'SC/ST'],
     rules: [
       { id: 'sch-age-min', field: 'age', operator: 'gte', value: 15, label: 'Age 15 years or above' },
@@ -198,7 +198,7 @@ export const SCHEMES: Scheme[] = [
     summary:
       'Assistance to build a pucca house for households that do not own a permanent home in a rural area.',
     benefit: 'Assistance for house construction in instalments.',
-    benefitAmount: 'Up to ₹1.2 lakh in instalments (demo)',
+    benefitAmount: 'Up to ₹1.2 lakh in instalments',
     tags: ['Housing', 'Rural'],
     rules: [
       { id: 'pmay-income', field: 'income', operator: 'lte', value: 300000, label: 'Household income below ₹3,00,000' },
@@ -224,7 +224,7 @@ export const SCHEMES: Scheme[] = [
     summary:
       'State educational assistance for students from Adi Dravidar and tribal communities with a valid community certificate.',
     benefit: 'Annual education grant and hostel fee support.',
-    benefitAmount: '₹8,000 per year (demo figure)',
+    benefitAmount: '₹8,000 per year',
     tags: ['Students', 'Tamil Nadu', 'Community certificate'],
     rules: [
       { id: 'tn-edu-state', field: 'state', operator: 'in', value: ['Tamil Nadu'], label: 'Resident of Tamil Nadu' },

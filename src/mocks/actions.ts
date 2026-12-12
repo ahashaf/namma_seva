@@ -44,7 +44,7 @@ export const SEED_ACTIONS: ActionItem[] = [
   {
     id: 'act-4',
     title: 'Book the next LPG refill',
-    description: 'Your last cylinder is estimated to run out in about 6 days. Book a refill in demo mode.',
+    description: 'Your last cylinder is estimated to run out in about 6 days. Book a refill online.',
     category: 'service',
     priority: 'low',
     status: 'pending',
@@ -66,7 +66,7 @@ export const SEED_ACTIONS: ActionItem[] = [
   {
     id: 'act-6',
     title: 'Check your Ayushman Bharat eligibility',
-    description: 'Your income and household size may meet the preliminary demo criteria.',
+    description: 'Your income and household size may meet the preliminary eligibility criteria.',
     category: 'scheme',
     priority: 'low',
     status: 'done',
@@ -124,8 +124,8 @@ export const SEED_NOTIFICATIONS: AppNotification[] = [
   },
   {
     id: 'ntf-6',
-    title: 'Demo mode is on',
-    body: 'All figures, references and transactions in Namma Seva are fictional demonstration data.',
+    title: 'Service updates active',
+    body: 'Track scheme applications, utility requests and grievances in one place.',
     category: 'system',
     read: true,
     createdAt: hoursAgo(72),

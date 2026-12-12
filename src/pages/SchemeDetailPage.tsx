@@ -57,11 +57,11 @@ export function SchemeDetailPage() {
     getScheme(schemeId)
       .then((result) => {
         if (!active) return
-        if (!result) setError('This demo scheme does not exist. It may have been removed from the catalogue.')
+        if (!result) setError('This scheme does not exist. It may have been removed from the catalogue.')
         else setScheme(result)
       })
       .catch(() => {
-        if (active) setError('The demo scheme could not be loaded.')
+        if (active) setError('The scheme could not be loaded.')
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -113,7 +113,7 @@ export function SchemeDetailPage() {
         </Button>
         <ErrorState
           title="Scheme not available"
-          description={error ?? 'This scheme is not in the demo catalogue.'}
+          description={error ?? 'This scheme is not in the catalogue.'}
         />
       </div>
     )
@@ -408,7 +408,7 @@ export function SchemeDetailPage() {
                 <p className="text-xs text-ink-500">Applies in</p>
                 <p className="flex items-center gap-1.5 font-medium text-ink-900">
                   <MapPin className="h-3.5 w-3.5 text-emeraldteal-700" />
-                  {scheme.category === 'central' ? 'All India (demo)' : `${scheme.state} (demo)`}
+                  {scheme.category === 'central' ? 'All India' : `${scheme.state}`}
                 </p>
               </div>
               <div className="flex flex-wrap gap-1.5 pt-1">

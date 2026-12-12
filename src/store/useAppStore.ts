@@ -281,7 +281,7 @@ export const useAppStore = create<AppState>()(
         const request = await bookCylinder()
         set({ serviceRequests: [request, ...get().serviceRequests] })
         get().pushNotification({
-          title: 'Cylinder booking requested (demo)',
+          title: 'Cylinder booking requested',
           body: `Reference ${request.reference}. This is a simulated booking, not a real order.`,
           category: 'service',
           to: '/app/services?tab=lpg',

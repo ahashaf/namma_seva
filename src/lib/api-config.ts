@@ -30,4 +30,4 @@ export const API_ROUTES = {
 } as const
 
 export const MOCK_API_NOTICE =
-  'Demo mode: this response comes from a local mock adapter, not a government system.'
+  ''

@@ -35,7 +35,7 @@ const promptExamples = [
   {
     label: 'Eligibility',
     question: 'What government schemes am I eligible for?',
-    reply: 'Based on your demo profile, 4 schemes look potentially eligible. Here is the strongest match.',
+    reply: 'Based on your profile, 4 schemes look potentially eligible. Here is the strongest match.',
     card: {
       id: 'hero-ujjwala',
       type: 'scheme',
@@ -43,7 +43,7 @@ const promptExamples = [
       subtitle: 'Up to ₹1,600 support',
       body: 'Deposit-free LPG connection for women from low-income households.',
       status: 'eligible',
-      meta: 'Potentially eligible · demo check',
+      meta: 'Potentially eligible',
       actions: [
         { label: 'Check eligibility', to: '/app/schemes/pm-ujjwala', variant: 'primary' },
         { label: 'View documents', to: '/app/schemes/pm-ujjwala' },
@@ -141,7 +141,7 @@ function Hero({ onDemo }: { onDemo: () => void }) {
               </Link>
             </Button>
             <Button size="lg" variant="outline" onClick={onDemo}>
-              <Sparkles /> Explore Demo
+              <Sparkles /> Explore Platform
             </Button>
           </div>
           <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-500">
@@ -189,7 +189,7 @@ function HeroAssistant() {
             </span>
             <div className="leading-tight">
               <p className="text-sm font-semibold">Namma Seva Assistant</p>
-              <p className="text-[10px] text-forest-100/80">Demo · mock intent engine</p>
+              <p className="text-[10px] text-forest-100/80">Guided intent engine</p>
             </div>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2 py-1 text-[10px] font-medium">
@@ -232,7 +232,7 @@ function HeroAssistant() {
                   />
                 ))}
               </span>
-              Checking schemes and documents in the demo catalogue…
+              Checking schemes and documents in the catalogue…
             </div>
           ) : (
             <>
@@ -291,7 +291,7 @@ function HeroAssistant() {
         </div>
       </div>
       <p className="mt-3 text-center text-[11px] text-ink-500">
-        Interactive preview · uses the same demo assistant as the app
+        Interactive preview · uses the guided assistant
       </p>
     </div>
   )
@@ -299,7 +299,7 @@ function HeroAssistant() {
 
 function TrustStrip() {
   const items = [
-    { value: '9', label: 'demo schemes mapped to central & state categories' },
+    { value: '9', label: 'schemes mapped to central & state categories' },
     { value: '5', label: 'stages in the shared grievance lifecycle' },
     { value: '2', label: 'languages plus illustrative Tanglish understanding' },
     { value: '0', label: 'real identity numbers collected or stored' },
@@ -394,7 +394,7 @@ function HowItWorks() {
     {
       icon: UserRound,
       title: 'Tell us about you',
-      body: 'Answer six short questions in English or Tamil. Skip anything you do not want to share. Use the demo profile to look around instantly.',
+      body: 'Answer six short questions in English or Tamil. Skip anything you do not want to share. Use a saved profile to look around instantly.',
       note: 'Takes about 2 minutes',
     },
     {
@@ -477,7 +477,7 @@ function LanguageSection() {
           <div className="mt-3 rounded-2xl border border-ink-900/10 bg-white p-4">
             <p className="text-sm font-semibold text-ink-900">Illustrative Tanglish</p>
             <p className="mt-1 text-xs text-ink-500">
-              The demo assistant recognises common mixed phrases. This is a small rule set, not a
+              The assistant recognises common mixed phrases. This is a small rule set, not a
               production language model.
             </p>
             <p className="mt-3 rounded-lg bg-paper px-3 py-2 text-xs text-ink-700">
@@ -533,7 +533,7 @@ function PrivacySection() {
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Badge className="border-white/15 bg-white/10 text-forest-50">No real IDs</Badge>
-            <Badge className="border-white/15 bg-white/10 text-forest-50">Local demo state</Badge>
+            <Badge className="border-white/15 bg-white/10 text-forest-50">Local browser state</Badge>
             <Badge className="border-white/15 bg-white/10 text-forest-50">Consent controls</Badge>
           </div>
         </div>
@@ -541,7 +541,7 @@ function PrivacySection() {
           {[
             { icon: Lock, title: 'Minimal data', body: 'Only a first name, age band, district and household details — all editable or skippable.' },
             { icon: ShieldCheck, title: 'No official claim', body: 'Results are marked preliminary. The app never says a benefit is approved.' },
-            { icon: MapPin, title: 'Location by choice', body: 'Civic reports use a typed address or demo location. No background tracking.' },
+            { icon: MapPin, title: 'Location by choice', body: 'Civic reports use a typed address or preset location. No background tracking.' },
             { icon: FileText, title: 'Masked references', body: 'Document cards show fictional, masked references only. No uploads leave the browser.' },
           ].map((item) => {
             const Icon = item.icon
@@ -569,7 +569,7 @@ function RoleSection({ onDemo }: { onDemo: (role: 'citizen' | 'officer') => void
         </h2>
         <p className="mt-3 text-base leading-relaxed text-ink-600">
           Submit a civic issue as a citizen. Then open the officer console and move it through the
-          queue. The same shared demo state updates the citizen timeline.
+          queue. The same shared queue updates the citizen timeline.
         </p>
       </div>
       <div className="mt-8 grid gap-4 md:grid-cols-2">
@@ -617,7 +617,7 @@ function FinalCta({ onDemo }: { onDemo: () => void }) {
           Start with a question. Leave with a next step.
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-forest-100/85">
-          Set up a two-minute demo profile, or jump straight into the preconfigured citizen account.
+          Set up a two-minute citizen profile, or jump straight into the preconfigured citizen account.
           No real data is needed at any point.
         </p>
         <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
@@ -630,7 +630,7 @@ function FinalCta({ onDemo }: { onDemo: () => void }) {
             className="border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
             onClick={onDemo}
           >
-            Explore the demo
+            Explore the platform
           </Button>
         </div>
       </div>
