@@ -25,14 +25,14 @@ export function createApp() {
         if (!origin || env.corsOrigins.includes(origin)) return callback(null, true)
         return callback(new ApiError(403, `Origin ${origin} is not allowed by CORS.`))
       },
-      methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+      methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Accept', 'Authorization'],
       maxAge: 600,
     }),
   )
 
-  // 2 MB covers a resized complaint photo sent as a base64 data URL.
-  app.use(express.json({ limit: '2mb' }))
+  // 8 MB covers a 5 MB document sent as base64 (~6.7 MB) or a resized photo.
+  app.use(express.json({ limit: '8mb' }))
   app.use('/api', globalLimiter, routes)
 
   app.use(notFound)

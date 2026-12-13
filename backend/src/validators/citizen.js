@@ -19,10 +19,44 @@ import {
   requireBody,
 } from './helpers.js'
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
+
+/** Whole years between a date of birth and today. */
+export function ageFromDateOfBirth(value, now = new Date()) {
+  const dob = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(dob.getTime())) return null
+  let age = now.getFullYear() - dob.getFullYear()
+  const month = now.getMonth() - dob.getMonth()
+  if (month < 0 || (month === 0 && now.getDate() < dob.getDate())) age -= 1
+  return age
+}
+
+function readDateOfBirth(c, body) {
+  const raw = body.dateOfBirth
+  if (raw === undefined || raw === null || raw === '') return null
+  if (typeof raw !== 'string' || !DATE_ONLY.test(raw) || Number.isNaN(Date.parse(raw))) {
+    c.add('dateOfBirth', 'Date of birth must be a date such as 1992-04-18.')
+    return null
+  }
+  const dob = new Date(`${raw}T00:00:00.000Z`)
+  if (dob.getTime() > Date.now()) {
+    c.add('dateOfBirth', 'Date of birth cannot be in the future.')
+    return null
+  }
+  const age = ageFromDateOfBirth(dob)
+  if (age === null || age < 1 || age > 120) {
+    c.add('dateOfBirth', 'Date of birth gives an age outside 1-120 years.')
+    return null
+  }
+  return { date: dob, age }
+}
+
 /**
  * Validates a citizen profile. With `partial: true` (PATCH) only the keys that
  * were sent are checked and returned. Unknown keys are always dropped, so a
  * client can never write fields such as `demo` or `_id`.
+ *
+ * When a date of birth is sent, the age is always calculated on the server.
  */
 export function validateCitizen(body, { partial = false } = {}) {
   requireBody(body)
@@ -35,6 +69,14 @@ export function validateCitizen(body, { partial = false } = {}) {
     out.name = readText(c, body, 'name', { label: 'Name', min: 2, max: 80 })
   }
 
+  const dob = has('dateOfBirth') ? readDateOfBirth(c, body) : null
+  if (dob) {
+    out.dateOfBirth = dob.date
+    out.age = dob.age
+  } else if (want('age')) {
+    out.age = readInt(c, body, 'age', { label: 'Age', min: 1, max: 120 })
+  }
+
   if (want('phone')) {
     const raw = readText(c, body, 'phone', { label: 'Phone number', min: 1, max: 20 })
     if (raw !== undefined) {
@@ -44,9 +86,6 @@ export function validateCitizen(body, { partial = false } = {}) {
     }
   }
 
-  if (want('age')) {
-    out.age = readInt(c, body, 'age', { label: 'Age', min: 1, max: 120 })
-  }
   if (want('gender')) {
     out.gender = readEnum(c, body, 'gender', GENDERS, { label: 'Gender' })
   }
@@ -56,11 +95,75 @@ export function validateCitizen(body, { partial = false } = {}) {
   if (want('district')) {
     out.district = readText(c, body, 'district', { label: 'District', min: 1, max: 80 })
   }
+  if (want('address')) {
+    out.address = readText(c, body, 'address', {
+      label: 'Address',
+      min: 1,
+      max: 200,
+      required: false,
+    }) ?? ''
+  }
+  if (want('pincode')) {
+    const raw = body.pincode
+    if (raw === undefined || raw === null || raw === '') out.pincode = ''
+    else if (typeof raw !== 'string' || !/^[1-9]\d{5}$/.test(raw.trim())) {
+      c.add('pincode', 'Enter a valid 6-digit PIN code.')
+    } else out.pincode = raw.trim()
+  }
+  if (want('annualIncome')) {
+    const raw = body.annualIncome
+    if (raw === undefined || raw === null || raw === '') out.annualIncome = undefined
+    else if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0 || raw > 100000000) {
+      c.add('annualIncome', 'Annual income must be a number between 0 and 10,00,00,000.')
+    } else out.annualIncome = Math.round(raw)
+  }
+  if (want('aadhaarLast4')) {
+    const raw = body.aadhaarLast4
+    if (raw === undefined || raw === null || raw === '') out.aadhaarLast4 = ''
+    else if (typeof raw !== 'string' || !/^\d{4}$/.test(raw.trim())) {
+      c.add('aadhaarLast4', 'Enter only the last 4 digits of Aadhaar. Never share the full number.')
+    } else out.aadhaarLast4 = raw.trim()
+  }
   if (want('language')) {
     out.language = readEnum(c, body, 'language', LANGUAGES, { label: 'Language', required: false })
   }
   if (want('documents')) {
     out.documents = readEnumArray(c, body, 'documents', DOCUMENT_TYPES, { label: 'Documents' })
+  }
+
+  if (want('familyDetails')) {
+    const src = readObject(c, body, 'familyDetails', { label: 'Family details' })
+    out.familyDetails = {
+      fatherName:
+        readText(c, src, 'fatherName', {
+          label: 'Father name',
+          max: 80,
+          required: false,
+          path: 'familyDetails.fatherName',
+        }) ?? '',
+      motherName:
+        readText(c, src, 'motherName', {
+          label: 'Mother name',
+          max: 80,
+          required: false,
+          path: 'familyDetails.motherName',
+        }) ?? '',
+      maritalStatus:
+        readEnum(c, src, 'maritalStatus', ['', 'single', 'married', 'widowed', 'divorced'], {
+          label: 'Marital status',
+          required: false,
+          allowEmpty: true,
+          path: 'familyDetails.maritalStatus',
+        }) ?? '',
+      dependents:
+        readInt(c, src, 'dependents', {
+          label: 'Dependents',
+          min: 0,
+          max: 30,
+          required: false,
+          path: 'familyDetails.dependents',
+        }) ?? 0,
+    }
   }
 
   if (want('household')) {

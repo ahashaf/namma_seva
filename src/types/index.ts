@@ -50,10 +50,18 @@ export type DocumentType =
 export type DocumentStatus = 'verified' | 'available' | 'missing' | 'expired'
 
 export interface DocumentRecord {
+  /** Database id. Present for documents uploaded through the API. */
+  id?: string
   type: DocumentType
-  /** Fictional, masked reference. Never a real identity number. */
+  /** Masked reference. Never a real identity number. */
   maskedReference: string
   status: DocumentStatus
+  /** Review state of an uploaded file (API documents only). */
+  reviewStatus?: 'pending_review' | 'verified' | 'rejected'
+  fileName?: string
+  mimeType?: string
+  size?: number
+  uploadedAt?: string
   issuedOn?: string
   expiresOn?: string
   note?: string
@@ -126,6 +134,21 @@ export interface CitizenProfile {
   /** Account contact details, copied from the signed-in user. */
   email?: string
   phone?: string
+  /** True only after the mobile number OTP was verified. */
+  phoneVerified?: boolean
+  /** ISO date (YYYY-MM-DD). When present the server derives the age. */
+  dateOfBirth?: string
+  address?: string
+  pincode?: string
+  annualIncome?: number
+  /** Last four digits only. The full Aadhaar number is never stored. */
+  aadhaarLast4?: string
+  familyDetails?: {
+    fatherName?: string
+    motherName?: string
+    maritalStatus?: '' | 'single' | 'married' | 'widowed' | 'divorced'
+    dependents?: number
+  }
   age: number | ''
   gender: 'female' | 'male' | 'other' | ''
   state: StateName | ''
@@ -191,6 +214,13 @@ export interface Scheme {
   id: string
   name: string
   nameTa: string
+  /** Structured eligibility fields supplied by the API catalogue. */
+  minAge?: number | null
+  maxAge?: number | null
+  eligibleGender?: string | null
+  eligibleStates?: string[]
+  incomeLimit?: number | null
+  lastVerified?: string
   category: SchemeCategory
   domain: SchemeDomain
   state?: StateName
@@ -338,8 +368,8 @@ export interface AssistantResponse {
   intent: string
   cards: AssistantCard[]
   suggestions: string[]
-  /** Honest marker: mock inference vs. real AI model. */
-  source: 'mock-intent-engine' | 'live-ai'
+  /** Honest marker: built-in rules, API rules, or a real model. */
+  source: 'mock-intent-engine' | 'grounded-rules' | 'live-ai'
 }
 
 export interface ChatMessage {

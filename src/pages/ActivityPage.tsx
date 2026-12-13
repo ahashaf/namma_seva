@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
@@ -33,8 +33,8 @@ import { Input } from '../components/ui/input'
 import { Select } from '../components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { useAppStore } from '../store/useAppStore'
-import { assessScheme } from '../lib/eligibility'
-import { SCHEMES } from '../mocks/schemes'
+import { useAsyncData } from '../hooks/useAsyncData'
+import { getRecommendations } from '../services/schemes.service'
 import { GRIEVANCE_CATEGORY_LABELS } from '../mocks/grievances'
 import { SAMPLE_LPG, SAMPLE_RATION } from '../mocks/services'
 import { cn, formatDate, formatDateTime } from '../lib/utils'
@@ -75,16 +75,24 @@ export function ActivityPage() {
   const [reopening, setReopening] = useState<Grievance | null>(null)
   const [working, setWorking] = useState(false)
 
-  const availableDocs = documents
-    .filter((doc) => doc.status === 'verified' || doc.status === 'available')
-    .map((doc) => doc.type)
-
-  const recommended = useMemo(
+  const availableDocs = useMemo(
     () =>
-      SCHEMES.map((scheme) => ({ scheme, result: assessScheme(scheme, citizen, availableDocs) }))
-        .filter((item) => item.result.status !== 'not-met')
-        .slice(0, 3),
+      documents
+        .filter((doc) => doc.status === 'verified' || doc.status === 'available')
+        .map((doc) => doc.type),
+    [documents],
+  )
+
+  // Recommendations come from the API rules engine in live mode (stored
+  // profile), and from the bundled catalogue in the local demo only.
+  const recommendationLoader = useCallback(
+    () => getRecommendations(citizen, availableDocs),
     [citizen, availableDocs],
+  )
+  const { data: recommendations = [] } = useAsyncData(recommendationLoader, [recommendationLoader])
+  const recommended = useMemo(
+    () => (recommendations ?? []).filter((item) => item.result.status !== 'not-met').slice(0, 3),
+    [recommendations],
   )
 
   const myGrievances = grievances.filter((item) => item.citizenId === citizen.id)

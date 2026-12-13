@@ -37,6 +37,8 @@ import type {
   StateName,
 } from '../types'
 
+const TODAY = new Date().toISOString().slice(0, 10)
+
 export function ProfilePage() {
   const navigate = useNavigate()
   const citizen = useAppStore((state) => state.citizen)
@@ -162,6 +164,106 @@ export function ProfilePage() {
                     aria-invalid={Boolean(errors.age)}
                   />
                   {errors.age ? <p className="mt-1 text-xs text-red-700">{errors.age}</p> : null}
+                </div>
+                <div>
+                  <Label htmlFor="profile-dob">Date of birth</Label>
+                  <Input
+                    id="profile-dob"
+                    type="date"
+                    max={TODAY}
+                    className="mt-1.5"
+                    value={draft.dateOfBirth ?? ''}
+                    onChange={(event) => {
+                      const value = event.target.value
+                      const dob = new Date(`${value}T00:00:00`)
+                      let age: number | '' = ''
+                      if (value && !Number.isNaN(dob.getTime())) {
+                        const today = new Date()
+                        let years = today.getFullYear() - dob.getFullYear()
+                        const month = today.getMonth() - dob.getMonth()
+                        if (month < 0 || (month === 0 && today.getDate() < dob.getDate())) years -= 1
+                        age = years >= 1 && years <= 120 ? years : ''
+                      }
+                      setDraft({ ...draft, dateOfBirth: value || undefined, age })
+                    }}
+                    aria-invalid={Boolean(errors.dateOfBirth)}
+                  />
+                  {errors.dateOfBirth ? (
+                    <p className="mt-1 text-xs text-red-700">{errors.dateOfBirth}</p>
+                  ) : null}
+                </div>
+                <div>
+                  <Label htmlFor="profile-address">Address</Label>
+                  <Input
+                    id="profile-address"
+                    className="mt-1.5"
+                    value={draft.address ?? ''}
+                    placeholder="Door number, street, area"
+                    onChange={(event) => setDraft({ ...draft, address: event.target.value })}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="profile-pincode">PIN code</Label>
+                  <Input
+                    id="profile-pincode"
+                    inputMode="numeric"
+                    maxLength={6}
+                    className="mt-1.5"
+                    value={draft.pincode ?? ''}
+                    onChange={(event) =>
+                      setDraft({ ...draft, pincode: event.target.value.replace(/\D/g, '').slice(0, 6) })
+                    }
+                    aria-invalid={Boolean(errors.pincode)}
+                  />
+                  {errors.pincode ? <p className="mt-1 text-xs text-red-700">{errors.pincode}</p> : null}
+                </div>
+                <div>
+                  <Label htmlFor="profile-income">Annual family income (₹)</Label>
+                  <Input
+                    id="profile-income"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    className="mt-1.5"
+                    value={draft.annualIncome ?? ''}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        annualIncome: event.target.value === '' ? undefined : Number(event.target.value),
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="profile-aadhaar">Aadhaar — last 4 digits</Label>
+                  <Input
+                    id="profile-aadhaar"
+                    inputMode="numeric"
+                    maxLength={4}
+                    className="mt-1.5"
+                    value={draft.aadhaarLast4 ?? ''}
+                    placeholder="e.g. 4821"
+                    onChange={(event) =>
+                      setDraft({ ...draft, aadhaarLast4: event.target.value.replace(/\D/g, '').slice(0, 4) })
+                    }
+                    aria-invalid={Boolean(errors.aadhaarLast4)}
+                  />
+                  <p className="mt-1 text-[11px] text-ink-400">
+                    Never enter the full number. Only this mask is stored.
+                  </p>
+                </div>
+                <div className="sm:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-paper px-3 py-2.5">
+                    <span className="text-xs text-ink-600">Mobile number</span>
+                    <span className="flex items-center gap-2 text-sm font-medium text-ink-900">
+                      {draft.phone ?? '—'}
+                      {draft.phoneVerified ? (
+                        <Badge variant="success">Verified</Badge>
+                      ) : (
+                        <Badge variant="warning">Not verified</Badge>
+                      )}
+                    </span>
+                  </div>
                 </div>
                 <div>
                   <Label htmlFor="profile-state">State</Label>

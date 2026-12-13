@@ -8,6 +8,11 @@ import { SAMPLE_ACTIONS, SAMPLE_NOTIFICATIONS } from '../mocks/actions'
 import { SAMPLE_GRIEVANCES } from '../mocks/grievances'
 import { SAMPLE_SERVICE_REQUESTS } from '../mocks/services'
 import { fetchCitizen, registerCitizen, updateCitizenProfile } from '../services/citizens.service'
+import {
+  deleteDocument as deleteStoredDocument,
+  listDocuments,
+  uploadDocument as uploadDocumentFile,
+} from '../services/documents.service'
 import { createGrievance, listGrievances, patchGrievanceStatus } from '../services/grievances.service'
 import { bookCylinder, listServiceRequests, reportRationIssue } from '../services/utilities.service'
 import { uid } from '../lib/utils'
@@ -55,6 +60,15 @@ interface AppState {
   clearWorkspace: () => void
 
   addDocument: (type: DocumentType) => void
+  /** Uploads a real file through the API and refreshes the wallet. */
+  uploadCitizenDocument: (
+    type: DocumentType,
+    file: File,
+    aadhaarLast4?: string,
+    onProgress?: (percent: number) => void,
+  ) => Promise<DocumentRecord>
+  deleteCitizenDocument: (id: string) => Promise<void>
+  refreshDocuments: () => Promise<void>
   toggleSavedScheme: (schemeId: string) => void
 
   addAction: (action: ActionItem) => void
@@ -135,7 +149,8 @@ const sampleCitizenWorkspace = (session: AuthSession) => {
     role: 'citizen' as Role,
     language: citizen.language,
     citizen,
-    documents: seedDocuments(),
+    // In live mode the wallet comes from MongoDB (see syncFromBackend).
+    documents: IS_LIVE_API ? [] : seedDocuments(),
     savedSchemeIds: ['pm-ujjwala', 'pm-jay'],
     actions: seedActions(),
     // In live mode complaints and requests come from MongoDB (see syncFromBackend).
@@ -158,13 +173,14 @@ const sampleOfficerWorkspace = () => ({
 const newCitizenWorkspace = (session: AuthSession) => ({
   ...emptyWorkspace(),
   role: 'citizen' as Role,
-  citizen: cloneCitizenProfile({
+        citizen: cloneCitizenProfile({
     ...EMPTY_CITIZEN,
     // The API returns the linked profile id, so a returning citizen skips onboarding.
     id: session.user.citizenId ?? session.user.id,
     name: session.user.name,
     email: session.user.email,
     phone: session.user.phone,
+    phoneVerified: Boolean(session.user.phoneVerified),
     onboardingComplete: Boolean(session.user.citizenId),
   }),
 })
@@ -214,10 +230,11 @@ export const useAppStore = create<AppState>()(
           }
           if (!isBackendCitizenId(citizenId)) return
 
-          const [profile, grievances, serviceRequests] = await Promise.all([
+          const [profile, grievances, serviceRequests, storedDocuments] = await Promise.all([
             fetchCitizen(citizenId),
             listGrievances({ citizenId }),
             listServiceRequests(citizenId),
+            listDocuments(),
           ])
           set({
             // The database is the source of truth once a profile is linked.
@@ -229,6 +246,7 @@ export const useAppStore = create<AppState>()(
             },
             grievances,
             serviceRequests,
+            documents: storedDocuments,
           })
         } catch (error) {
           const now = Date.now()
@@ -287,6 +305,21 @@ export const useAppStore = create<AppState>()(
             })
           })
         }
+      },
+
+      uploadCitizenDocument: async (type, file, aadhaarLast4, onProgress) => {
+        const saved = await uploadDocumentFile({ type, file, aadhaarLast4, onProgress })
+        if (IS_LIVE_API) set({ documents: await listDocuments() })
+        return saved
+      },
+
+      deleteCitizenDocument: async (id) => {
+        await deleteStoredDocument(id)
+        set({ documents: await listDocuments() })
+      },
+
+      refreshDocuments: async () => {
+        if (IS_LIVE_API) set({ documents: await listDocuments() })
       },
 
       toggleSavedScheme: (schemeId) =>

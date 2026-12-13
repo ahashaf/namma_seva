@@ -30,6 +30,8 @@ import { HUB_DOCUMENTS } from '../mocks/documents'
 import { cn } from '../lib/utils'
 import type { CitizenProfile, Circumstance, DocumentType, IncomeRange, Language, Occupation, StateName } from '../types'
 
+const TODAY = new Date().toISOString().slice(0, 10)
+
 const STEPS = [
   { key: 'language', title: 'Language', icon: Languages },
   { key: 'profile', title: 'About you', icon: UserRound },
@@ -56,8 +58,22 @@ export function OnboardingPage() {
     name: existing.name,
     email: existing.email,
     phone: existing.phone,
+    phoneVerified: existing.phoneVerified,
+    dateOfBirth: existing.dateOfBirth,
     language,
   })
+
+  /** Whole years for a YYYY-MM-DD date. The server recalculates the same value. */
+  const ageFromDob = (value: string) => {
+    if (!value) return ''
+    const dob = new Date(`${value}T00:00:00`)
+    if (Number.isNaN(dob.getTime())) return ''
+    const today = new Date()
+    let age = today.getFullYear() - dob.getFullYear()
+    const month = today.getMonth() - dob.getMonth()
+    if (month < 0 || (month === 0 && today.getDate() < dob.getDate())) age -= 1
+    return age >= 1 && age <= 120 ? age : ''
+  }
 
   const districts = useMemo(
     () => (form.state ? DISTRICTS_BY_STATE[form.state] ?? [] : []),
@@ -73,8 +89,8 @@ export function OnboardingPage() {
       else if (!/^[a-zA-Z\u0B80-\u0BFF\s.'-]+$/.test(form.name.trim())) {
         next.name = 'Use letters, spaces, hyphens or apostrophes only.'
       }
-      if (!form.age) next.age = 'Enter your age.'
-      else if (Number(form.age) < 1 || Number(form.age) > 120) next.age = 'Enter an age between 1 and 120.'
+      if (!form.dateOfBirth) next.dateOfBirth = 'Enter your date of birth.'
+      else if (!form.age) next.dateOfBirth = 'Check the date of birth. The age must be between 1 and 120.'
       if (!form.gender) next.gender = 'Select an option.'
       if (!normalizeIndianMobile(form.phone)) next.phone = PHONE_ERROR
       if (!form.state) next.state = 'Select your state.'
@@ -309,23 +325,38 @@ export function OnboardingPage() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <Label htmlFor="age">Age</Label>
+                  <Label htmlFor="dateOfBirth">Date of birth</Label>
+                  <Input
+                    id="dateOfBirth"
+                    type="date"
+                    max={TODAY}
+                    className="mt-1.5"
+                    value={form.dateOfBirth ?? ''}
+                    onChange={(event) => {
+                      const value = event.target.value
+                      update({ dateOfBirth: value, age: ageFromDob(value) })
+                    }}
+                    aria-invalid={Boolean(errors.dateOfBirth)}
+                  />
+                  {errors.dateOfBirth ? (
+                    <p className="mt-1 text-xs text-red-700">{errors.dateOfBirth}</p>
+                  ) : null}
+                </div>
+                <div>
+                  <Label htmlFor="age">Age (calculated)</Label>
                   <Input
                     id="age"
                     type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={120}
                     className="mt-1.5"
                     value={form.age}
-                    placeholder="e.g. 34"
-                    onChange={(event) =>
-                      update({ age: event.target.value === '' ? '' : Number(event.target.value) })
-                    }
-                    aria-invalid={Boolean(errors.age)}
+                    placeholder="From date of birth"
+                    readOnly
+                    aria-readonly="true"
                   />
-                  {errors.age ? <p className="mt-1 text-xs text-red-700">{errors.age}</p> : null}
+                  <p className="mt-1 text-xs text-ink-400">Calculated automatically from your date of birth.</p>
                 </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="gender">Gender</Label>
                   <Select
@@ -354,8 +385,15 @@ export function OnboardingPage() {
                   aria-describedby="phone-hint"
                   aria-invalid={Boolean(errors.phone)}
                 />
-                <p id="phone-hint" className="mt-1 text-xs text-ink-400">
-                  From your account. Contact support to change it.
+                <p id="phone-hint" className="mt-1 flex items-center gap-1.5 text-xs text-ink-400">
+                  {form.phoneVerified ? (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5 text-green-700" /> Verified mobile number on
+                      your account.
+                    </>
+                  ) : (
+                    'From your account. Verify it from your profile to add the verified badge.'
+                  )}
                 </p>
                 {errors.phone ? <p className="mt-1 text-xs text-red-700">{errors.phone}</p> : null}
               </div>
@@ -398,6 +436,53 @@ export function OnboardingPage() {
                     ))}
                   </Select>
                   {errors.district ? <p className="mt-1 text-xs text-red-700">{errors.district}</p> : null}
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="address">Address</Label>
+                <Input
+                  id="address"
+                  className="mt-1.5"
+                  value={form.address ?? ''}
+                  placeholder="Door number, street, area"
+                  onChange={(event) => update({ address: event.target.value })}
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="pincode">PIN code</Label>
+                  <Input
+                    id="pincode"
+                    inputMode="numeric"
+                    maxLength={6}
+                    className="mt-1.5"
+                    value={form.pincode ?? ''}
+                    placeholder="e.g. 625020"
+                    onChange={(event) => update({ pincode: event.target.value.replace(/\D/g, '').slice(0, 6) })}
+                    aria-invalid={Boolean(errors.pincode)}
+                  />
+                  {errors.pincode ? <p className="mt-1 text-xs text-red-700">{errors.pincode}</p> : null}
+                </div>
+                <div>
+                  <Label htmlFor="annualIncome">Annual family income (₹)</Label>
+                  <Input
+                    id="annualIncome"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    className="mt-1.5"
+                    value={form.annualIncome ?? ''}
+                    placeholder="e.g. 150000"
+                    onChange={(event) =>
+                      update({ annualIncome: event.target.value === '' ? undefined : Number(event.target.value) })
+                    }
+                    aria-invalid={Boolean(errors.annualIncome)}
+                  />
+                  {errors.annualIncome ? (
+                    <p className="mt-1 text-xs text-red-700">{errors.annualIncome}</p>
+                  ) : null}
                 </div>
               </div>
             </section>

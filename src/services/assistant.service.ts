@@ -11,7 +11,8 @@ import type {
   Grievance,
   Scheme,
 } from '../types'
-import { API_ROUTES } from '../lib/api-config'
+import { API_ROUTES, IS_LIVE_API } from '../lib/api-config'
+import { apiRequest } from '../lib/http'
 
 /**
  * POST /api/assistant
@@ -103,6 +104,15 @@ function baseSuggestions(ta: boolean): string[] {
 }
 
 export async function getAssistantReply(request: AssistantRequest): Promise<AssistantResponse> {
+  // Live mode: the API retrieves verified scheme records, runs the rules engine
+  // and answers in the detected language. It never uses the mock catalogue.
+  if (IS_LIVE_API) {
+    return apiRequest<AssistantResponse>(API_ROUTES.assistant, {
+      method: 'POST',
+      body: { message: request.message, language: request.language },
+    })
+  }
+
   const profile = request.profile ?? EMPTY_CITIZEN
   const ta = request.language === 'ta' || containsTamil(request.message)
   const { intent, scheme } = detectIntent(request.message)

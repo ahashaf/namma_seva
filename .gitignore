@@ -30,3 +30,6 @@ dist-ssr
 *.sln
 *.sw?
 /freebuff-sites-build/
+
+# Uploaded documents are user data and must never be committed.
+/backend/uploads/

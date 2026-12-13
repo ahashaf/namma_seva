@@ -228,11 +228,11 @@ The authorisation rules were also exercised end-to-end against an in-memory Mong
 
 ## 8. Known limitations (read before going to production)
 
-1. **No SMS gateway.** OTP challenges are real, but nothing is sent. `OTP_DEV_ECHO=true` returns the code in the API response and logs it; that must be off in production, and an SMS provider must be connected. Until then, phone OTP proves knowledge of the code, not control of the number.
+1. **SMS gateway must be configured.** Set `SMS_PROVIDER=msg91` or `twilio` plus its credentials to send real codes. With no provider the API creates a real challenge, reports `smsDelivered: false` and never claims a message was sent. `OTP_DEV_ECHO=true` returns the code in development only. Registration requires a verified number when `REQUIRE_PHONE_VERIFICATION` is on (the default in production).
 2. **No password reset or email verification.** A forgotten password must be reset by an administrator (`SEED_RESET_PASSWORDS=true` resets the sample accounts only).
 3. **Tokens are stateless.** Logout revokes all tokens for the account (version bump). There is no per-device session list and no refresh token, so a session simply ends after `AUTH_TOKEN_TTL_MINUTES`.
 4. **Photos are stored inside MongoDB** as base64 (resized by the frontend to ≤ 900 px). Fine for a prototype; use object storage (S3/Cloudinary/GridFS) at scale.
-5. **Still local/simulated by design:** the scheme catalogue and eligibility engine, the AI assistant, the AI image analysis, notifications and the action centre. They are not user-submitted data, so they were not moved to the database.
+5. **Server-side now:** the scheme catalogue (`schemes` collection, seeded from `src/data/schemes.js`), the deterministic eligibility engine, document metadata and uploaded files, and the grounded assistant (with conversation records). Still local by design: Civic Lens image analysis, notifications and the action centre.
 6. **Officer accounts are created by the seed script or an access code.** There is no administrator console for creating or deactivating officers; use MongoDB Atlas or extend `/auth/register`.
 7. `citizen-demo` still exists for legacy records, but seeded data links the sample citizen account to a real profile id.
 

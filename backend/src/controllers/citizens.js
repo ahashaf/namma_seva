@@ -37,6 +37,8 @@ export const createCitizen = asyncHandler(async (req, res) => {
   try {
     const citizen = await Citizen.create({
       ...input,
+      phoneVerified: Boolean(account.phoneVerified),
+      phoneVerifiedAt: account.phoneVerifiedAt,
       consent: { ...input.consent, consentDate: new Date() },
     })
     account.citizenId = String(citizen._id)
@@ -81,9 +83,14 @@ export const updateCitizen = asyncHandler(async (req, res) => {
     }
   }
 
-  const { consent, household, accessibility, notificationPrefs, ...flat } = patch
+  const { consent, household, accessibility, notificationPrefs, familyDetails, ...flat } = patch
   citizen.set(flat)
   if (household) citizen.set('household', household)
+  if (familyDetails) citizen.set('familyDetails', familyDetails)
+  // A profile changes the number only after the new number was verified.
+  if (patch.phone && patch.phone !== citizen.phone && !req.account.phoneVerified) {
+    citizen.set('phoneVerified', false)
+  }
   if (accessibility) citizen.set('accessibility', accessibility)
   if (notificationPrefs) citizen.set('notificationPrefs', notificationPrefs)
   if (consent) {

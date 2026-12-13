@@ -15,6 +15,8 @@ import { connectDB, disconnectDB } from '../src/config/db.js'
 import { Account } from '../src/models/Account.js'
 import { Citizen } from '../src/models/Citizen.js'
 import { Counter } from '../src/models/Counter.js'
+import { Scheme } from '../src/models/Scheme.js'
+import { SCHEMES } from '../src/data/schemes.js'
 import { Grievance } from '../src/models/Grievance.js'
 import { ServiceRequest } from '../src/models/ServiceRequest.js'
 import { hashPassword } from '../src/services/password.js'
@@ -190,9 +192,16 @@ async function upsertCitizenProfile() {
     name: CITIZEN.name,
     phone: CITIZEN.phone,
     age: CITIZEN.age,
+    dateOfBirth: new Date('1992-04-18'),
     gender: CITIZEN.gender,
     state: CITIZEN.state,
     district: CITIZEN.district,
+    address: '12, Kamarajar Street, Anna Nagar',
+    pincode: '625020',
+    annualIncome: 150000,
+    aadhaarLast4: '4821',
+    familyDetails: { fatherName: 'Raman', motherName: 'Lakshmi', maritalStatus: 'married', dependents: 2 },
+    phoneVerified: false,
     language: CITIZEN.language,
     household: {
       incomeRange: '1l-2l',
@@ -205,6 +214,20 @@ async function upsertCitizenProfile() {
     onboardingComplete: true,
     demo: true,
   })
+}
+
+/** Loads the curated scheme catalogue. Existing entries are updated in place. */
+async function upsertSchemes() {
+  let created = 0
+  for (const scheme of SCHEMES) {
+    const result = await Scheme.updateOne(
+      { id: scheme.id },
+      { $set: scheme },
+      { upsert: true, runValidators: true },
+    )
+    if (result.upsertedCount) created += 1
+  }
+  return { created, total: SCHEMES.length }
 }
 
 async function upsertGrievances(citizen) {
@@ -309,7 +332,7 @@ async function syncCounters() {
 
 async function main() {
   await connectDB()
-  await Promise.all([Account, Citizen, Grievance, ServiceRequest, Counter].map((model) => model.init()))
+  await Promise.all([Account, Citizen, Grievance, ServiceRequest, Counter, Scheme].map((model) => model.init()))
 
   const citizenProfile = await upsertCitizenProfile()
 
@@ -327,16 +350,18 @@ async function main() {
     demo: true,
   })
 
-  const grievancesCreated = await upsertGrievances(citizenProfile)
-  const requestsCreated = await upsertServiceRequests(citizenProfile)
+  const grievanceSeed = await upsertGrievances(citizenProfile)
+  const requestSeed = await upsertServiceRequests(citizenProfile)
+  const schemeSeed = await upsertSchemes()
   await syncCounters()
 
   console.log('\nSeed complete')
   console.log(`  citizen profile  ${citizenProfile._id} (${CITIZEN.phone})`)
   console.log(`  citizen account  ${CITIZEN.email}`)
   console.log(`  officer account  ${OFFICER.email}`)
-  console.log(`  complaints       ${grievancesCreated} created, ${GRIEVANCES.length - grievancesCreated} already present`)
-  console.log(`  service requests ${requestsCreated} created, ${2 - requestsCreated} already present`)
+  console.log(`  complaints       ${grievanceSeed} created, ${GRIEVANCES.length - grievanceSeed} already present`)
+  console.log(`  service requests ${requestSeed} created, ${2 - requestSeed} already present`)
+  console.log(`  schemes          ${schemeSeed.created} created, ${schemeSeed.total - schemeSeed.created} updated`)
   if (process.env.SEED_RESET_PASSWORDS !== 'true') {
     console.log('\nExisting accounts keep their passwords. Set SEED_RESET_PASSWORDS=true to reset the sample ones.')
   }

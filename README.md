@@ -157,7 +157,7 @@ Every write route requires a session token. Authorisation is enforced on the ser
 
 ### Not implemented by the API
 
-- **Scheme catalogue, eligibility rules, document readiness, assistant and image analysis.** These continue to resolve locally; `API_ROUTES` already names the paths they should use.
+- **Schemes, eligibility, documents and the assistant are server-side in live mode.** The curated catalogue lives in the `schemes` collection, the rules engine runs on the API against the stored profile, uploaded documents are saved in `backend/uploads` with metadata in MongoDB, and the assistant retrieves only verified scheme records. Local mode keeps the bundled demo data. Civic photo analysis stays on the device by design.
 - **Ration card and LPG connection records.** Only requests (bookings, issues) are stored; entitlement details come from the bundled sample for the sample citizen.
 
 The workspace store persists under `namma-seva-workspace-v1`; the auth session persists under `namma-seva:session:v1`. Both are local to the browser.
@@ -183,12 +183,12 @@ React 19, Vite, TypeScript, Tailwind CSS, shadcn-style Radix primitives, Lucide 
 ## 8. Known limitations
 
 - **Local mode is a demo.** With `VITE_API_MODE=local` there is no server: only the two sample accounts work, they are checked in the browser, and there are no tokens or server-side role checks. Registration is disabled in this mode. Leave the default (`live`) for real accounts.
-- **No SMS gateway.** The API creates and checks real OTP challenges (hashed, 5-minute expiry, 5 attempts), but nothing is sent. In development `OTP_DEV_ECHO=true` returns the code in the response and the API logs it; before production, connect an SMS provider and set `OTP_DEV_ECHO=false`.
+- **SMS gateway is not connected by default.** Set `SMS_PROVIDER` (`msg91` or `twilio`) with its credentials in `backend/.env` to send real codes. Until then the API creates and checks real challenges (hashed, 5-minute expiry, resend cooldown, 5 attempts) and clearly reports `smsDelivered: false`; development echoes the code in the response.
 - **No password reset.** "Forgot password?" explains this on screen. An administrator must reset a password with the seed script (`SEED_RESET_PASSWORDS=true`) until a reset flow exists.
 - **Scheme details are examples.** Official links were checked on 12 December 2026 (two dead Tamil Nadu links were replaced), but eligibility rules, amounts and processing times must still be confirmed on the official page. The app says so on every result.
 - **Tamil and Tanglish coverage is partial.** Navigation, dashboard, onboarding, sign-in and key labels are localised; detailed scheme copy and some officer panels remain English. Tanglish is a Roman-script interface option, and the assistant also understands common Tanglish words.
 - **Uploaded civic photos are stored as compressed data URLs.** The browser resizes to 900 px and lowers the JPEG quality until the data URL fits; the API accepts up to ~1.5 million characters (~1.1 MB) inside a 2 MB body. There is no object storage, so very large photo collections should move to S3 or similar.
-- **A fresh Atlas database is empty until you seed it.** Run `npm run backend:db:seed` to create the sample officer, citizen, four complaints and two service requests. Officer accounts otherwise need `OFFICER_SIGNUP_CODE`.
+- **A fresh Atlas database is empty until you seed it.** Run `npm run backend:db:seed` to create the sample officer, citizen, four complaints and two service requests. The scheme catalogue is loaded automatically on the first server start when the collection is empty. Officer accounts otherwise need `OFFICER_SIGNUP_CODE`.
 - **Session storage is the browser.** Tokens last 12 hours by default (`AUTH_TOKEN_TTL_MINUTES`) and are revoked on logout; there is no multi-device session list.
 
 ---
@@ -209,3 +209,27 @@ API (Render, Railway, Fly.io or a VPS):
 4. Start with `npm start` in `backend/`.
 
 Environment files are git-ignored. Never put database credentials in a `VITE_*` variable: those values are bundled into the browser.
+
+---
+
+## 10. Verification, documents, eligibility and the assistant
+
+### Mobile OTP verification
+
+- `POST /api/auth/phone/request` creates a hashed 6-digit challenge (5-minute expiry, 30-second resend cooldown, 5 attempts). The response reports `smsDelivered`, `deliveryChannel` and, in development only, `devCode`.
+- `POST /api/auth/phone/verify` checks the code and returns a 15-minute `phoneVerificationToken` bound to that number.
+- `POST /api/auth/register` accepts the token. With `REQUIRE_PHONE_VERIFICATION=true` (default when `NODE_ENV=production`) registration fails without it. The account stores `phoneVerified` / `phoneVerifiedAt`, never the code.
+- Set `SMS_PROVIDER=msg91` (`MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`, `MSG91_SENDER_ID`) or `SMS_PROVIDER=twilio` (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`) to send a real SMS.
+
+### Profile and documents
+
+- The profile now stores date of birth (age is calculated on the server), address, PIN code, annual income, family details and Aadhaar last four digits only. Full Aadhaar numbers and raw Aadhaar scans are not accepted or stored.
+- `POST /api/documents` accepts PDF, JPG or PNG up to 5 MB (checked by magic bytes). Files are written to `backend/uploads` with metadata in the `documents` collection; `GET /api/documents/:id/file` serves a file only to its owner or an officer.
+- Uploaded documents start as `pending_review`. `PATCH /api/documents/:id/status` (officer only) marks them `verified` or `rejected` with a reason. A new upload replaces the earlier file for that type; `DELETE /api/documents/:id` removes file and record.
+- `GET /api/documents/readiness?schemeId=` compares uploaded documents with a scheme checklist.
+
+### Eligibility and AI
+
+- `GET /api/schemes`, `GET /api/schemes/:id`, `GET /api/schemes/recommendations` and `POST /api/eligibility/check` use the deterministic engine in `backend/src/services/eligibility.js` and the stored profile, never a profile sent by the browser.
+- `POST /api/assistant` answers in English, Tamil or Tanglish from retrieved scheme records and rules-engine results. It stores a sanitised conversation (identity numbers and OTP codes removed).
+- Set `AI_PROVIDER=openai`, `AI_API_KEY`, `AI_MODEL` (and optionally `AI_BASE_URL`) to let a model rephrase the verified answer. Without a key the built-in grounded replies are used and the response says `source: "grounded-rules"`. Set `AI_API_KEY` only in the backend environment.

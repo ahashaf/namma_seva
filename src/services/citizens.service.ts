@@ -15,6 +15,12 @@ function toPayload(profile: Partial<CitizenProfile>) {
   if (profile.gender !== undefined) payload.gender = profile.gender || undefined
   if (profile.state !== undefined) payload.state = profile.state || undefined
   if (profile.district !== undefined) payload.district = profile.district
+  if (profile.dateOfBirth !== undefined) payload.dateOfBirth = profile.dateOfBirth
+  if (profile.address !== undefined) payload.address = profile.address
+  if (profile.pincode !== undefined) payload.pincode = profile.pincode
+  if (profile.annualIncome !== undefined) payload.annualIncome = profile.annualIncome
+  if (profile.aadhaarLast4 !== undefined) payload.aadhaarLast4 = profile.aadhaarLast4
+  if (profile.familyDetails !== undefined) payload.familyDetails = profile.familyDetails
   if (profile.language !== undefined) payload.language = profile.language
   if (profile.household !== undefined) payload.household = profile.household
   if (profile.documents !== undefined) payload.documents = profile.documents

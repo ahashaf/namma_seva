@@ -23,9 +23,24 @@ const citizenSchema = new Schema(
       match: [/^[6-9]\d{9}$/, 'Invalid Indian mobile number.'],
     },
     age: { type: Number, required: true, min: 1, max: 120 },
+    // Date of birth is optional for older records; when present, age is derived from it.
+    dateOfBirth: { type: Date },
     gender: { type: String, enum: GENDERS, required: true },
     state: { type: String, enum: STATES, required: true },
     district: { type: String, required: true, trim: true, maxlength: 80 },
+    address: { type: String, trim: true, maxlength: 200, default: '' },
+    pincode: { type: String, trim: true, match: [/^$|^[1-9]\d{5}$/, 'Invalid PIN code.'] },
+    annualIncome: { type: Number, min: 0, max: 100000000 },
+    /** Last four digits only. The full Aadhaar number is never stored. */
+    aadhaarLast4: { type: String, trim: true, match: [/^$|^\d{4}$/, 'Enter only the last 4 digits.'] },
+    familyDetails: {
+      fatherName: { type: String, trim: true, maxlength: 80, default: '' },
+      motherName: { type: String, trim: true, maxlength: 80, default: '' },
+      maritalStatus: { type: String, enum: ['', 'single', 'married', 'widowed', 'divorced'], default: '' },
+      dependents: { type: Number, min: 0, max: 30, default: 0 },
+    },
+    phoneVerified: { type: Boolean, default: false },
+    phoneVerifiedAt: { type: Date },
     language: { type: String, enum: LANGUAGES, default: 'en' },
     household: {
       incomeRange: { type: String, enum: [...INCOME_RANGES, ''], default: '' },

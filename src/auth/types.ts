@@ -10,6 +10,8 @@ import type { Role } from '../types'
  */
 
 export interface AuthUser {
+  /** True only after the mobile number OTP was verified. */
+  phoneVerified?: boolean
   id: string
   name: string
   email: string
@@ -38,6 +40,9 @@ export interface LoginCredentials {
 }
 
 export interface RegisterInput {
+  /** Proof returned by POST /auth/phone/verify. Required by the server when
+   * REQUIRE_PHONE_VERIFICATION is on. */
+  phoneVerificationToken?: string
   name: string
   email: string
   phone: string
@@ -54,7 +59,10 @@ export interface OtpChallenge {
   expiresAt: string
   /** Present only when the API echoes the code (development). */
   devCode?: string
-  deliveryChannel?: 'sms' | 'development-echo'
+  deliveryChannel?: string
+  /** True only when the server reports that the SMS gateway accepted it. */
+  smsDelivered?: boolean
+  resendAvailableAt?: string
 }
 
 export type AuthErrorCode =

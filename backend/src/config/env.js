@@ -28,6 +28,25 @@ export const env = {
   authTokenTtlMinutes: toNumber(process.env.AUTH_TOKEN_TTL_MINUTES, 720),
   // Officer self-registration is closed unless an access code is configured.
   officerSignupCode: process.env.OFFICER_SIGNUP_CODE ?? '',
+  // SMS gateway. "none" means no code can leave the server; the API says so.
+  smsProvider: process.env.SMS_PROVIDER ?? 'none',
+  msg91AuthKey: process.env.MSG91_AUTH_KEY ?? '',
+  msg91TemplateId: process.env.MSG91_TEMPLATE_ID ?? '',
+  msg91SenderId: process.env.MSG91_SENDER_ID ?? '',
+  twilioAccountSid: process.env.TWILIO_ACCOUNT_SID ?? '',
+  twilioAuthToken: process.env.TWILIO_AUTH_TOKEN ?? '',
+  twilioFromNumber: process.env.TWILIO_FROM_NUMBER ?? '',
+  // Registration must prove the mobile number unless explicitly relaxed.
+  requirePhoneVerification:
+    process.env.REQUIRE_PHONE_VERIFICATION !== undefined
+      ? process.env.REQUIRE_PHONE_VERIFICATION === 'true'
+      : process.env.NODE_ENV === 'production',
+  // Optional grounded language model. Without a key the built-in replies are used.
+  aiProvider: process.env.AI_PROVIDER ?? 'none',
+  aiApiKey: process.env.AI_API_KEY ?? '',
+  aiModel: process.env.AI_MODEL ?? 'gpt-4o-mini',
+  aiBaseUrl: process.env.AI_BASE_URL ?? 'https://api.openai.com/v1',
+  aiTimeoutMs: toNumber(process.env.AI_TIMEOUT_MS, 15000),
   // Development only: return the OTP in the API response so the flow is testable.
   otpDevEcho:
     process.env.OTP_DEV_ECHO !== undefined

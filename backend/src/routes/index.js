@@ -9,13 +9,23 @@ import {
   me,
   register,
   requestOtp,
+  requestPhoneVerification,
   verifyOtp,
+  verifyPhoneVerification,
 } from '../controllers/auth.js'
 import {
   createCitizen,
   getCitizen,
   updateCitizen,
 } from '../controllers/citizens.js'
+import { askAssistant } from '../controllers/assistant.js'
+import {
+  deleteDocument,
+  downloadDocument,
+  listDocuments,
+  reviewDocument,
+  uploadDocument,
+} from '../controllers/documents.js'
 import {
   createGrievance,
   getGrievance,
@@ -23,6 +33,13 @@ import {
   listGrievances,
   updateGrievanceStatus,
 } from '../controllers/grievances.js'
+import {
+  checkEligibility,
+  getDocumentReadiness,
+  getRecommendations,
+  getScheme,
+  listSchemes,
+} from '../controllers/schemes.js'
 import { bookLpg, listRequests, reportRation } from '../controllers/serviceRequests.js'
 
 const router = Router()
@@ -43,8 +60,15 @@ router.post('/auth/register', authLimiter, register)
 router.post('/auth/login', authLimiter, login)
 router.post('/auth/otp/request', otpLimiter, requestOtp)
 router.post('/auth/otp/verify', otpLimiter, verifyOtp)
+router.post('/auth/phone/request', otpLimiter, requestPhoneVerification)
+router.post('/auth/phone/verify', otpLimiter, verifyPhoneVerification)
 router.get('/auth/me', authenticate, me)
 router.post('/auth/logout', authenticate, logout)
+
+// Scheme catalogue is public. Personalised results need a session.
+router.get('/schemes', listSchemes)
+router.get('/schemes/recommendations', authenticate, getRecommendations)
+router.get('/schemes/:id', getScheme)
 
 router.use(writeLimiter)
 
@@ -52,6 +76,21 @@ router.use(writeLimiter)
 router.post('/citizens', registrationLimiter, authenticate, createCitizen)
 router.get('/citizens/:id', authenticate, getCitizen)
 router.patch('/citizens/:id', authenticate, updateCitizen)
+
+// Deterministic eligibility and the document readiness comparison.
+router.post('/eligibility/check', authenticate, checkEligibility)
+router.get('/documents/readiness', authenticate, getDocumentReadiness)
+
+// Document Hub. Files are stored outside MongoDB and served only after an
+// ownership check.
+router.get('/documents', authenticate, listDocuments)
+router.post('/documents', authenticate, uploadDocument)
+router.get('/documents/:id/file', authenticate, downloadDocument)
+router.delete('/documents/:id', authenticate, deleteDocument)
+router.patch('/documents/:id/status', authenticate, requireRole('officer'), reviewDocument)
+
+// Grounded assistant. Answers come from the scheme catalogue and the rules engine.
+router.post('/assistant', authenticate, askAssistant)
 
 // Grievances (Civic Lens + officer console). Citizens only see their own.
 // "/stats" must stay above "/:id".

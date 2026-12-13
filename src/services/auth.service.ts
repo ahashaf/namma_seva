@@ -46,6 +46,7 @@ interface ApiSession {
     designation?: string
     citizenId?: string | null
     isSample?: boolean
+    phoneVerified?: boolean
   }
   token: string
   expiresAt: string
@@ -168,6 +169,7 @@ function fromApiSession(payload: ApiSession): AuthSession {
     designation: payload.user.designation,
     isSample: Boolean(payload.user.isSample),
     citizenId: payload.user.citizenId ?? null,
+    phoneVerified: Boolean(payload.user.phoneVerified),
   }
   return { user, token: payload.token, issuedAt: new Date().toISOString(), expiresAt: payload.expiresAt }
 }
@@ -249,6 +251,7 @@ export const authService = {
           password: input.password,
           role: input.role,
           officerCode: input.officerCode,
+          phoneVerificationToken: input.phoneVerificationToken,
         },
       })
       const session = fromApiSession(payload)
@@ -294,6 +297,41 @@ export const authService = {
         method: 'POST',
         body: { phone },
       })
+    } catch (error) {
+      throw toAuthError(error)
+    }
+  },
+
+  /**
+   * Registration/profile phone verification. Creates a code for a number that
+   * may not have an account yet. The response says whether an SMS was actually
+   * sent (`smsDelivered`), so the screen never claims a false delivery.
+   */
+  async requestPhoneVerification(phone: string): Promise<OtpChallenge> {
+    if (!phone.trim()) throw new AuthError('validation', 'Enter your mobile number.')
+    if (!OTP_SUPPORTED) {
+      throw new AuthError('otp-not-configured', 'Mobile verification needs the Namma Seva API.')
+    }
+    try {
+      return await apiRequest<OtpChallenge>(API_ROUTES.phoneOtpRequest, {
+        method: 'POST',
+        body: { phone },
+      })
+    } catch (error) {
+      throw toAuthError(error)
+    }
+  },
+
+  /** Checks the code and returns the short-lived registration proof. */
+  async verifyPhoneVerification(input: {
+    challengeId: string
+    code: string
+  }): Promise<{ phone: string; verified: boolean; phoneVerificationToken: string }> {
+    if (!OTP_SUPPORTED) {
+      throw new AuthError('otp-not-configured', 'Mobile verification is not available in local mode.')
+    }
+    try {
+      return await apiRequest(API_ROUTES.phoneOtpVerify, { method: 'POST', body: input })
     } catch (error) {
       throw toAuthError(error)
     }

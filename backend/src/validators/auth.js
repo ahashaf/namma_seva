@@ -52,6 +52,11 @@ export function validateRegister(body) {
       max: 100,
       required: false,
     }),
+    phoneVerificationToken: readText(c, body, 'phoneVerificationToken', {
+      label: 'Mobile verification proof',
+      max: 400,
+      required: false,
+    }),
   }
 
   c.throwIfInvalid()

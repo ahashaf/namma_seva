@@ -12,6 +12,8 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Trash2,
+  Upload,
   ShieldCheck,
   Wallet,
 } from 'lucide-react'
@@ -37,7 +39,7 @@ import {
 import { Separator } from '../components/ui/separator'
 import { useAppStore } from '../store/useAppStore'
 import { useAsyncData } from '../hooks/useAsyncData'
-import { fetchDocumentReadiness } from '../services/documents.service'
+import { fetchDocumentReadiness, getDocumentFileUrl } from '../services/documents.service'
 import { DOCUMENT_META, DOCUMENT_META_MAP } from '../mocks/documents'
 import { SCHEMES } from '../mocks/schemes'
 import { cn, formatDate } from '../lib/utils'
@@ -45,12 +47,19 @@ import type { DocumentRecord, DocumentStatus, DocumentType } from '../types'
 
 export function DocumentsPage() {
   const documents = useAppStore((state) => state.documents)
-  const addDocument = useAppStore((state) => state.addDocument)
+  const uploadCitizenDocument = useAppStore((state) => state.uploadCitizenDocument)
+  const deleteCitizenDocument = useAppStore((state) => state.deleteCitizenDocument)
   const [filter, setFilter] = useState<'all' | DocumentStatus>('all')
   const [query, setQuery] = useState('')
   const [schemeId, setSchemeId] = useState('pm-ujjwala')
   const [selected, setSelected] = useState<DocumentRecord | null>(null)
-  const [adding, setAdding] = useState<DocumentType | null>(null)
+  const [uploadType, setUploadType] = useState<DocumentType | null>(null)
+  const [uploadFile, setUploadFile] = useState<File | null>(null)
+  const [aadhaarLast4, setAadhaarLast4] = useState('')
+  const [progress, setProgress] = useState(0)
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
   const availableDocs = useMemo(
     () =>
@@ -90,16 +99,93 @@ export function DocumentsPage() {
     expired: documents.filter((doc) => doc.status === 'expired').length,
   }
 
-  const handleAdd = (type: DocumentType) => {
-    setAdding(type)
-    window.setTimeout(() => {
-      addDocument(type)
-      setAdding(null)
-      setSelected(null)
-      toast.success(`${DOCUMENT_META_MAP[type].label} added to wallet`, {
-        description: 'A masked reference was created. No file was uploaded.',
+  const openUpload = (type: DocumentType) => {
+    setUploadType(type)
+    setUploadFile(null)
+    setAadhaarLast4('')
+    setProgress(0)
+    setUploadError(null)
+  }
+
+  const closeUpload = () => {
+    if (uploading) return
+    setUploadType(null)
+    setUploadFile(null)
+    setUploadError(null)
+    setProgress(0)
+    if (previewUrl) URL.revokeObjectURL(previewUrl)
+    setPreviewUrl(null)
+  }
+
+  const chooseFile = (file: File | null) => {
+    setUploadError(null)
+    setProgress(0)
+    if (previewUrl) URL.revokeObjectURL(previewUrl)
+    setPreviewUrl(null)
+    if (!file) {
+      setUploadFile(null)
+      return
+    }
+    const allowed = ['application/pdf', 'image/jpeg', 'image/png']
+    if (!allowed.includes(file.type)) {
+      setUploadError('Only PDF, JPG and PNG files are accepted.')
+      setUploadFile(null)
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError('The file must be 5 MB or smaller.')
+      setUploadFile(null)
+      return
+    }
+    setUploadFile(file)
+    if (file.type.startsWith('image/')) setPreviewUrl(URL.createObjectURL(file))
+  }
+
+  const submitUpload = async () => {
+    if (!uploadType || !uploadFile || uploading) return
+    if (uploadType === 'aadhaar' && aadhaarLast4 && !/^\d{4}$/.test(aadhaarLast4)) {
+      setUploadError('Enter only the last 4 digits of Aadhaar.')
+      return
+    }
+    setUploading(true)
+    setUploadError(null)
+    try {
+      await uploadCitizenDocument(uploadType, uploadFile, aadhaarLast4 || undefined, setProgress)
+      toast.success(`${DOCUMENT_META_MAP[uploadType].label} uploaded`, {
+        description: 'It is pending review. An officer verifies it before it counts as verified.',
       })
-    }, 700)
+      setSelected(null)
+      closeUpload()
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : 'The upload failed. Please try again.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const viewFile = async (id: string) => {
+    try {
+      const url = await getDocumentFileUrl(id)
+      window.open(url, '_blank', 'noopener,noreferrer')
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (error) {
+      toast.error('Could not open the document', {
+        description: error instanceof Error ? error.message : 'Please try again.',
+      })
+    }
+  }
+
+  const removeRecord = async (record: DocumentRecord) => {
+    if (!record.id) return
+    try {
+      await deleteCitizenDocument(record.id)
+      setSelected(null)
+      toast.success('Document deleted')
+    } catch (error) {
+      toast.error('Could not delete the document', {
+        description: error instanceof Error ? error.message : 'Please try again.',
+      })
+    }
   }
 
   const schemesUsing = (type: DocumentType) => SCHEMES.filter((scheme) => scheme.requiredDocuments.includes(type))
@@ -258,16 +344,18 @@ export function DocumentsPage() {
                         View details
                       </Button>
                       {status === 'missing' ? (
-                        <Button size="sm" variant="secondary" onClick={() => handleAdd(meta.type)} disabled={adding === meta.type}>
-                          {adding === meta.type ? <RefreshCw className="animate-spin" /> : <Plus />}
-                          {adding === meta.type ? 'Adding…' : 'Add record'}
+                        <Button size="sm" variant="secondary" onClick={() => openUpload(meta.type)}>
+                          <Upload /> Upload
                         </Button>
                       ) : status === 'expired' ? (
-                        <Button size="sm" variant="secondary" onClick={() => handleAdd(meta.type)} disabled={adding === meta.type}>
-                          {adding === meta.type ? <RefreshCw className="animate-spin" /> : <RefreshCw />}
-                          Renew
+                        <Button size="sm" variant="secondary" onClick={() => openUpload(meta.type)}>
+                          <RefreshCw /> Replace
                         </Button>
-                      ) : null}
+                      ) : (
+                        <Button size="sm" variant="secondary" onClick={() => openUpload(meta.type)}>
+                          <Upload /> Replace
+                        </Button>
+                      )}
                     </div>
                   </div>
                 )
@@ -297,7 +385,7 @@ export function DocumentsPage() {
                     <div className="flex items-center gap-2">
                       <DocumentStatusBadge status={record?.status ?? 'missing'} />
                       {record?.status === 'missing' ? (
-                        <Button size="icon-sm" variant="outline" onClick={() => handleAdd(meta.type)} aria-label={`Add ${meta.label}`}>
+                        <Button size="icon-sm" variant="outline" onClick={() => openUpload(meta.type)} aria-label={`Upload ${meta.label}`}>
                           <Plus />
                         </Button>
                       ) : null}
@@ -466,6 +554,30 @@ export function DocumentsPage() {
                   </div>
                 ) : null}
                 {selected.note ? <p className="text-xs leading-relaxed text-ink-500">{selected.note}</p> : null}
+                {selected.reviewStatus ? (
+                  <div className="flex items-center justify-between rounded-xl bg-paper p-3">
+                    <span className="text-xs text-ink-500">Review</span>
+                    <span className="text-xs font-medium text-ink-900">
+                      {selected.reviewStatus === 'pending_review'
+                        ? 'Pending review by an officer'
+                        : selected.reviewStatus === 'verified'
+                          ? 'Verified by an officer'
+                          : 'Rejected — upload a new copy'}
+                    </span>
+                  </div>
+                ) : null}
+                {selected.fileName ? (
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-paper p-3">
+                    <span className="text-xs text-ink-500">File</span>
+                    <button
+                      type="button"
+                      onClick={() => selected.id && void viewFile(selected.id)}
+                      className="max-w-[60%] truncate text-xs font-medium text-forest-800 hover:underline"
+                    >
+                      {selected.fileName}
+                    </button>
+                  </div>
+                ) : null}
                 <Separator />
                 <div>
                   <p className="text-xs font-semibold text-ink-900">Required by these schemes</p>
@@ -490,16 +602,117 @@ export function DocumentsPage() {
                 </div>
               </div>
               <DialogFooter>
-                {selected.status === 'missing' || selected.status === 'expired' ? (
-                  <Button onClick={() => handleAdd(selected.type)} disabled={adding === selected.type}>
-                    {adding === selected.type ? <RefreshCw className="animate-spin" /> : <ShieldCheck />}
-                    {selected.status === 'expired' ? 'Renew record' : 'Add record'}
+                <Button variant="outline" onClick={() => setSelected(null)}>
+                  Close
+                </Button>
+                {selected.id ? (
+                  <Button variant="outline" onClick={() => void removeRecord(selected)}>
+                    <Trash2 /> Delete
                   </Button>
-                ) : (
-                  <Button variant="outline" onClick={() => setSelected(null)}>
-                    Close
-                  </Button>
-                )}
+                ) : null}
+                <Button onClick={() => openUpload(selected.type)}>
+                  <ShieldCheck /> {selected.status === 'missing' ? 'Upload document' : 'Replace document'}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(uploadType)} onOpenChange={(open) => !open && closeUpload()}>
+        <DialogContent>
+          {uploadType ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Upload {DOCUMENT_META_MAP[uploadType].label}</DialogTitle>
+                <DialogDescription>
+                  PDF, JPG or PNG up to 5 MB. Your file is stored on the Namma Seva server and is
+                  visible only to you and a reviewing officer.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="mt-4 space-y-3">
+                <div>
+                  <label htmlFor="document-file" className="block text-xs font-medium text-ink-700">
+                    Choose a file
+                  </label>
+                  <input
+                    id="document-file"
+                    type="file"
+                    accept="application/pdf,image/jpeg,image/png"
+                    disabled={uploading}
+                    onChange={(event) => chooseFile(event.target.files?.[0] ?? null)}
+                    className="mt-1.5 block w-full rounded-xl border border-ink-900/15 bg-white px-3 py-2 text-xs text-ink-700 file:mr-3 file:rounded-lg file:border-0 file:bg-forest-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-forest-800"
+                  />
+                  {uploadFile ? (
+                    <p className="mt-1 text-[11px] text-ink-500">
+                      {uploadFile.name} · {(uploadFile.size / 1024).toFixed(0)} KB
+                    </p>
+                  ) : null}
+                </div>
+
+                {uploadType === 'aadhaar' ? (
+                  <div>
+                    <label htmlFor="aadhaar-last4" className="block text-xs font-medium text-ink-700">
+                      Last 4 digits of Aadhaar (optional)
+                    </label>
+                    <Input
+                      id="aadhaar-last4"
+                      inputMode="numeric"
+                      maxLength={4}
+                      value={aadhaarLast4}
+                      onChange={(event) => setAadhaarLast4(event.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="e.g. 4821"
+                      className="mt-1.5"
+                      disabled={uploading}
+                    />
+                    <p className="mt-1 text-[11px] text-ink-500">
+                      Never enter the full Aadhaar number. The mask is stored, not the number.
+                    </p>
+                  </div>
+                ) : null}
+
+                {previewUrl ? (
+                  <img
+                    src={previewUrl}
+                    alt="Selected document preview"
+                    className="max-h-40 w-full rounded-xl border border-ink-900/10 object-contain"
+                  />
+                ) : null}
+
+                {uploading ? (
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] text-ink-500">
+                      <span>Uploading…</span>
+                      <span>{progress}%</span>
+                    </div>
+                    <Progress value={progress} className="mt-1.5" />
+                  </div>
+                ) : null}
+
+                {uploadError ? (
+                  <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                    {uploadError}
+                  </p>
+                ) : null}
+
+                <div className="flex items-start gap-2 rounded-xl border border-ink-900/10 bg-paper p-3">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-500" />
+                  <p className="text-[11px] leading-relaxed text-ink-500">
+                    An uploaded document is marked “pending review”. It becomes “verified” only after
+                    an officer checks it.
+                  </p>
+                </div>
+              </div>
+
+              <DialogFooter>
+                <Button variant="outline" onClick={closeUpload} disabled={uploading}>
+                  Cancel
+                </Button>
+                <Button onClick={() => void submitUpload()} disabled={!uploadFile || uploading}>
+                  {uploading ? <RefreshCw className="animate-spin" /> : <Upload />}
+                  {uploading ? 'Uploading…' : 'Upload document'}
+                </Button>
               </DialogFooter>
             </>
           ) : null}

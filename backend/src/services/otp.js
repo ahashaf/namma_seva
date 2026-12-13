@@ -21,3 +21,5 @@ export function otpMatches(challengeId, code, storedHash) {
 
 export const OTP_EXPIRY_MINUTES = 5
 export const OTP_MAX_ATTEMPTS = 5
+/** Seconds before a new code can be requested for the same number. */
+export const OTP_RESEND_COOLDOWN_SECONDS = 30
