@@ -39,10 +39,10 @@ import { useAppStore } from '../store/useAppStore'
 import { registerCitizen } from '../services/citizens.service'
 import { normalizeIndianMobile } from '../lib/phone'
 import { incomeRangeFromAnnual } from '../lib/income'
-import { DISTRICTS_BY_STATE, EMPTY_CITIZEN } from '../mocks/citizen'
+import { CIRCUMSTANCE_OPTIONS, DISTRICTS_BY_STATE, EMPTY_CITIZEN } from '../mocks/citizen'
 import { cn } from '../lib/utils'
 import type { AuthSession, IncomeSource } from '../auth/types'
-import type { CitizenProfile, Role, StateName } from '../types'
+import type { CitizenProfile, Circumstance, Occupation, Role, StateName } from '../types'
 
 const TODAY = new Date().toISOString().slice(0, 10)
 
@@ -59,7 +59,18 @@ const STEPS = [
   { title: 'Account details' },
   { title: 'About you' },
   { title: 'Family income' },
+  { title: 'Household' },
 ] as const
+
+/** The main source of income given in registration becomes the profile occupation. */
+const OCCUPATION_BY_INCOME_SOURCE: Record<IncomeSource, Occupation | ''> = {
+  salaried: 'salaried',
+  'daily-wage': 'daily-wage',
+  agriculture: 'farmer',
+  business: 'self-employed',
+  pension: 'retired',
+  other: '',
+}
 
 const STEP_ONE_FIELDS = [
   'name',
@@ -99,6 +110,7 @@ interface FormState {
   familyMembers: string
   earningMembers: string
   incomeSource: IncomeSource | ''
+  circumstances: Circumstance[]
   acceptedTerms: boolean
 }
 
@@ -124,7 +136,7 @@ export function RegisterPage() {
   const language = useAppStore((state) => state.language)
   const completeOnboarding = useAppStore((state) => state.completeOnboarding)
 
-  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
   const [form, setForm] = useState<FormState>({
     name: '',
     email: '',
@@ -144,6 +156,7 @@ export function RegisterPage() {
     familyMembers: '',
     earningMembers: '',
     incomeSource: '',
+    circumstances: [],
     acceptedTerms: false,
   })
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -250,16 +263,31 @@ export function RegisterPage() {
 
   const nextStep = () => {
     const fields =
-      step === 1 ? STEP_ONE_FIELDS : step === 2 ? STEP_TWO_FIELDS : STEP_THREE_FIELDS
-    if (!validateFields(fields)) {
+      step === 1
+        ? STEP_ONE_FIELDS
+        : step === 2
+          ? STEP_TWO_FIELDS
+          : step === 3
+            ? STEP_THREE_FIELDS
+            : null
+    if (fields && !validateFields(fields)) {
       toast.error('Please review the highlighted fields.')
       return
     }
-    if (step === 3) {
+    if (step === 4) {
       void submit()
       return
     }
-    setStep((current) => (current + 1) as 2 | 3)
+    setStep((current) => (current + 1) as 2 | 3 | 4)
+  }
+
+  const toggleCircumstance = (value: Circumstance) => {
+    setForm((current) => ({
+      ...current,
+      circumstances: current.circumstances.includes(value)
+        ? current.circumstances.filter((item) => item !== value)
+        : [...current.circumstances, value],
+    }))
   }
 
   /** Builds the citizen profile from the same answers, so nothing is asked twice. */
@@ -282,7 +310,9 @@ export function RegisterPage() {
     household: {
       ...EMPTY_CITIZEN.household,
       incomeRange: incomeRangeFromAnnual(Number(form.annualFamilyIncome)),
+      occupation: form.incomeSource ? OCCUPATION_BY_INCOME_SOURCE[form.incomeSource] : '',
       householdSize: Number(form.familyMembers),
+      circumstances: form.circumstances,
     },
     consent: {
       ...EMPTY_CITIZEN.consent,
@@ -850,11 +880,65 @@ export function RegisterPage() {
             </div>
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+              <Button type="button" variant="outline" size="lg" onClick={() => setStep(2)}>
+                <ArrowLeft /> Back
+              </Button>
+              <Button type="button" size="lg" className="flex-1" onClick={nextStep}>
+                Continue <ArrowRight />
+              </Button>
+            </div>
+          </>
+        ) : null}
+
+        {step === 4 ? (
+          <>
+            <div>
+              <h2 className="text-base font-semibold text-ink-900">Household circumstances</h2>
+              <p className="mt-0.5 text-xs text-ink-500">
+                Select all that apply. These answers help match schemes you may qualify for. The
+                step is optional, and you can change it later on your profile.
+              </p>
+            </div>
+
+            <fieldset>
+              <legend className="sr-only">Household circumstances</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {CIRCUMSTANCE_OPTIONS.map((option) => {
+                  const checked = form.circumstances.includes(option.value)
+                  return (
+                    <label
+                      key={option.value}
+                      className={cn(
+                        'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition',
+                        checked
+                          ? 'border-forest-300 bg-forest-50 text-forest-900'
+                          : 'border-ink-900/10 bg-white text-ink-700 hover:border-forest-200',
+                      )}
+                    >
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={() => toggleCircumstance(option.value)}
+                      />
+                      {option.label}
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+
+            <div className="rounded-xl border border-ink-900/10 bg-paper px-3.5 py-3 text-xs leading-relaxed text-ink-500">
+              Your occupation is set from the main source of family income you selected
+              {form.incomeSource
+                ? ` (${INCOME_SOURCES.find((item) => item.value === form.incomeSource)?.label}).`
+                : '.'}
+            </div>
+
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
               <Button
                 type="button"
                 variant="outline"
                 size="lg"
-                onClick={() => setStep(2)}
+                onClick={() => setStep(3)}
                 disabled={submitting}
               >
                 <ArrowLeft /> Back
