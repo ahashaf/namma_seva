@@ -2,18 +2,15 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
-  ArrowRight,
-  Briefcase,
   Check,
-  CheckCircle2,
+  ShieldCheck,
+  ArrowRight,  CheckCircle2,
   Eye,
   EyeOff,
   Loader2,
   Lock,
   Mail,
-  Phone,
-  ShieldCheck,
-  UserRound,
+  Phone,  UserRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { AuthShell } from '../components/auth/AuthShell'
@@ -47,21 +44,6 @@ interface FormState {
 }
 
 type FieldErrors = Partial<Record<keyof FormState, string>>
-
-const roleOptions: { value: Role; title: string; description: string; icon: typeof UserRound }[] = [
-  {
-    value: 'citizen',
-    title: 'Citizen',
-    description: 'Access schemes, documents, services and civic complaints.',
-    icon: UserRound,
-  },
-  {
-    value: 'officer',
-    title: 'Municipal officer',
-    description: 'Manage the ward complaint queue and resolution analytics.',
-    icon: Briefcase,
-  },
-]
 
 export function RegisterPage() {
   const navigate = useNavigate()
@@ -230,8 +212,8 @@ export function RegisterPage() {
         email: form.email,
         phone: form.phone,
         password: form.password,
-        role: form.role,
-        officerCode: form.role === 'officer' ? form.officerCode.trim() : undefined,
+        role: 'citizen',
+        officerCode: undefined,
         phoneVerificationToken,
       })
       useAppStore.getState().applySession(session)
@@ -405,78 +387,6 @@ export function RegisterPage() {
             )}
           </div>
         </div>
-
-        <fieldset>
-          <legend className="text-sm font-medium leading-none text-ink-900">I am registering as</legend>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Account role">
-            {roleOptions.map((option) => {
-              const Icon = option.icon
-              const selected = form.role === option.value
-              return (
-                <label
-                  key={option.value}
-                  className={cn(
-                    'cursor-pointer rounded-xl border p-3 transition',
-                    selected
-                      ? 'border-forest-700 bg-forest-50 ring-1 ring-forest-700'
-                      : 'border-ink-900/10 bg-white hover:border-forest-200',
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="role"
-                    value={option.value}
-                    checked={selected}
-                    onChange={() => {
-                      update({ role: option.value })
-                      if (option.value !== 'officer') setErrors((current) => ({ ...current, officerCode: undefined }))
-                    }}
-                    className="sr-only"
-                  />
-                  <span className="flex items-center gap-2">
-                    <Icon className={cn('h-4 w-4', selected ? 'text-forest-800' : 'text-ink-400')} />
-                    <span className="text-sm font-semibold text-ink-900">{option.title}</span>
-                    {selected ? <Check className="ml-auto h-4 w-4 text-forest-700" /> : null}
-                  </span>
-                  <span className="mt-1 block text-xs leading-relaxed text-ink-500">
-                    {option.description}
-                  </span>
-                </label>
-              )
-            })}
-          </div>
-        </fieldset>
-
-        {form.role === 'officer' ? (
-          <div>
-            <Label htmlFor="officerCode">Officer access code</Label>
-            <div className="relative mt-1.5">
-              <ShieldCheck className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
-              <Input
-                id="officerCode"
-                name="officerCode"
-                type="text"
-                autoComplete="off"
-                placeholder="Provided by your municipal administrator"
-                className="pl-10"
-                value={form.officerCode}
-                onChange={(event) => change({ officerCode: event.target.value })}
-                onBlur={() => blur('officerCode')}
-                aria-invalid={Boolean(errors.officerCode)}
-                aria-describedby={errors.officerCode ? 'officer-code-error' : 'officer-code-hint'}
-              />
-            </div>
-            {errors.officerCode ? (
-              <FieldError id="officer-code-error" message={errors.officerCode} />
-            ) : (
-              <p id="officer-code-hint" className="mt-1.5 text-xs text-ink-400">
-                Officer accounts are created by the municipal administrator. Ask your supervisor for
-                the access code. The officer console shows every ward complaint, so this step is
-                checked.
-              </p>
-            )}
-          </div>
-        ) : null}
 
         <div>
           <Label htmlFor="password">Password</Label>
