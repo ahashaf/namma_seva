@@ -63,6 +63,9 @@ const OfficerComplaintPage = lazy(() =>
 const OfficerAnalyticsPage = lazy(() =>
   import('./pages/officer/OfficerAnalyticsPage').then((module) => ({ default: module.OfficerAnalyticsPage })),
 )
+const OfficerDocumentsPage = lazy(() =>
+  import('./pages/officer/OfficerDocumentsPage').then((module) => ({ default: module.OfficerDocumentsPage })),
+)
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -239,6 +242,14 @@ export default function App() {
               element={
                 <Suspense fallback={<PageSkeleton />}>
                   <OfficerAnalyticsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="documents"
+              element={
+                <Suspense fallback={<PageSkeleton />}>
+                  <OfficerDocumentsPage />
                 </Suspense>
               }
             />

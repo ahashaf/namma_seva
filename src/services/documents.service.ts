@@ -41,6 +41,8 @@ export async function uploadDocument(input: {
   issuedOn?: string
   expiresOn?: string
   note?: string
+  /** Present when the file belongs to a scheme application. */
+  schemeId?: string
   onProgress?: (percent: number) => void
 }): Promise<DocumentRecord> {
   if (!IS_LIVE_API) {

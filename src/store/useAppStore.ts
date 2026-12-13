@@ -66,6 +66,7 @@ interface AppState {
     file: File,
     aadhaarLast4?: string,
     onProgress?: (percent: number) => void,
+    schemeId?: string,
   ) => Promise<DocumentRecord>
   deleteCitizenDocument: (id: string) => Promise<void>
   refreshDocuments: () => Promise<void>
@@ -307,10 +308,24 @@ export const useAppStore = create<AppState>()(
         }
       },
 
-      uploadCitizenDocument: async (type, file, aadhaarLast4, onProgress) => {
-        const saved = await uploadDocumentFile({ type, file, aadhaarLast4, onProgress })
-        if (IS_LIVE_API) set({ documents: await listDocuments() })
-        return saved
+      uploadCitizenDocument: async (type, file, aadhaarLast4, onProgress, schemeId) => {
+        const saved = await uploadDocumentFile({ type, file, aadhaarLast4, onProgress, schemeId })
+        if (IS_LIVE_API) {
+          set({ documents: await listDocuments() })
+          return saved
+        }
+        // Local demo mode has no server: keep the file in the in-browser wallet
+        // so the scheme checklist shows it as uploaded for review.
+        const record: DocumentRecord = {
+          ...saved,
+          id: saved.id ?? uid('doc'),
+          uploadedAt: new Date().toISOString(),
+          schemeId,
+        }
+        set({
+          documents: [...get().documents.filter((doc) => doc.type !== type), record],
+        })
+        return record
       },
 
       deleteCitizenDocument: async (id) => {

@@ -34,6 +34,8 @@ export const DOCUMENT_LABELS: Record<DocumentType, string> = {
   'voter-id': 'Voter ID',
   'bank-passbook': 'Bank Passbook',
   'land-records': 'Land Records',
+  photo: 'Passport-size Photograph',
+  'age-proof': 'Age Proof',
 }
 
 export const OCCUPATION_LABELS: Record<string, string> = {

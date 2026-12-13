@@ -59,7 +59,7 @@ export function CitizenLayout() {
   const notifications = useAppStore((state) => state.notifications)
   const session = useAuthStore((state) => state.session)
   const unread = notifications.filter((item) => !item.read).length
-  const displayName = citizen.name || session?.user.name || 'Citizen'
+  const displayName = citizen.name || session?.user.name || t('common.citizen')
 
   return (
     <div className="min-h-screen bg-paper">
@@ -67,20 +67,20 @@ export function CitizenLayout() {
         href="#app-main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-forest-700 focus:px-4 focus:py-2 focus:text-white"
       >
-        Skip to content
+        {t('layout.skipToContent')}
       </a>
 
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-ink-900/10 bg-white lg:flex">
         <div className="flex h-16 items-center border-b border-ink-900/10 px-5">
           <Logo to="/app/dashboard" />
         </div>
-        <nav aria-label="Citizen workspace" className="flex-1 overflow-y-auto px-3 py-4 scrollbar-thin">
-          <SidebarGroup label="Your space">
+        <nav aria-label={t('layout.citizenNav')} className="flex-1 overflow-y-auto px-3 py-4 scrollbar-thin">
+          <SidebarGroup label={t('layout.yourSpace')}>
             {primaryNav.map((item) => (
               <SidebarLink key={item.to} to={item.to} icon={item.icon} label={t(`nav.${item.key}`)} />
             ))}
           </SidebarGroup>
-          <SidebarGroup label="Manage" className="mt-5">
+          <SidebarGroup label={t('layout.manage')} className="mt-5">
             {secondaryNav.map((item) => (
               <SidebarLink
                 key={item.to}
@@ -100,7 +100,7 @@ export function CitizenLayout() {
               </Avatar>
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-ink-900">{displayName}</p>
-                <p className="truncate text-[11px] text-ink-500">Citizen account</p>
+                <p className="truncate text-[11px] text-ink-500">{t('layout.citizenAccount')}</p>
               </div>
             </div>
             <button
@@ -108,7 +108,7 @@ export function CitizenLayout() {
               onClick={logout}
               className="mt-3 flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-ink-900/10 bg-white text-xs font-semibold text-ink-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
             >
-              <LogOut className="h-3.5 w-3.5" /> Sign out
+              <LogOut className="h-3.5 w-3.5" /> {t('layout.signOut')}
             </button>
           </div>
         </div>
@@ -121,10 +121,10 @@ export function CitizenLayout() {
               <Logo to="/app/dashboard" />
             </div>
             <div className="hidden min-w-0 items-center gap-2 text-sm text-ink-500 lg:flex">
-              <span className="font-medium text-ink-700">Citizen workspace</span>
+              <span className="font-medium text-ink-700">{t('layout.citizenWorkspace')}</span>
               <span aria-hidden="true">/</span>
               <span className="truncate">
-                {citizen.district ? `${citizen.district}, ${citizen.state}` : 'Your account'}
+                {citizen.district ? `${citizen.district}, ${citizen.state}` : t('layout.yourAccount')}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -132,7 +132,7 @@ export function CitizenLayout() {
               <Link
                 to="/app/notifications"
                 className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ink-900/10 bg-white text-ink-700 transition hover:bg-paper"
-                aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
+                aria-label={`${t('layout.notificationsAria')}${unread ? `, ${t('layout.unread', { count: unread })}` : ''}`}
               >
                 <Bell className="h-4 w-4" />
                 {unread > 0 ? (
@@ -146,7 +146,7 @@ export function CitizenLayout() {
                   <button
                     type="button"
                     className="rounded-full outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-emeraldteal-600"
-                    aria-label="Open profile menu"
+                    aria-label={t('layout.openProfileMenu')}
                   >
                     <Avatar>
                       <AvatarFallback>{initials(displayName)}</AvatarFallback>
@@ -156,11 +156,11 @@ export function CitizenLayout() {
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel>{displayName}</DropdownMenuLabel>
                   <DropdownMenuItem onClick={() => navigate('/app/profile')}>
-                    <UserRound /> Profile and settings
+                    <UserRound /> {t('layout.profileSettings')}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={logout}>
-                    <LogOut /> Sign out
+                    <LogOut /> {t('layout.signOut')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -174,7 +174,7 @@ export function CitizenLayout() {
       </div>
 
       <nav
-        aria-label="Mobile navigation"
+        aria-label={t('layout.mobileNav')}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-900/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-5">

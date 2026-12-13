@@ -16,6 +16,9 @@ const documentSchema = new Schema(
     citizenId: { type: String, required: true, index: true },
     ownerAccountId: { type: String, required: true, index: true },
     type: { type: String, required: true },
+    /** Scheme and application this file belongs to. Empty for wallet uploads. */
+    schemeId: { type: String, default: '', index: true },
+    applicationId: { type: String, default: '', index: true },
     fileName: { type: String, required: true, maxlength: 160 },
     mimeType: { type: String, required: true, enum: ['application/pdf', 'image/jpeg', 'image/png'] },
     size: { type: Number, required: true, min: 1 },

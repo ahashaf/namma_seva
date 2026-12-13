@@ -41,6 +41,8 @@ export const DOCUMENT_TYPES = [
   'voter-id',
   'bank-passbook',
   'land-records',
+  'photo',
+  'age-proof',
 ]
 export const GRIEVANCE_CATEGORIES = ['garbage', 'road', 'streetlight', 'water']
 export const GRIEVANCE_STATUSES = ['submitted', 'under-review', 'assigned', 'in-progress', 'resolved']

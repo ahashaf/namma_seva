@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Languages } from 'lucide-react'
 import {
   DropdownMenu,
@@ -11,6 +12,7 @@ import { useAppStore } from '../../store/useAppStore'
 import type { Language } from '../../types'
 
 export function LanguageToggle({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation()
   const language = useAppStore((state) => state.language)
   const setLanguage = useAppStore((state) => state.setLanguage)
 
@@ -20,7 +22,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
         <button
           type="button"
           className="inline-flex h-10 items-center gap-2 rounded-xl border border-ink-900/10 bg-white px-3 text-sm font-medium text-ink-700 transition hover:bg-paper"
-          aria-label="Change language"
+          aria-label={t('common.language')}
         >
           <Languages className="h-4 w-4 text-emeraldteal-700" />
           {compact ? null : (
@@ -31,7 +33,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuLabel>Language / மொழி</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('common.language')} / மொழி</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={language}
           onValueChange={(value) => setLanguage(value as Language)}

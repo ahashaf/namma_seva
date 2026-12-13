@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
   Bell,
@@ -21,18 +22,16 @@ import { useAppStore } from '../store/useAppStore'
 import { cn, relativeTime } from '../lib/utils'
 import type { NotificationCategory } from '../types'
 
-const CATEGORY_META: Record<
-  NotificationCategory,
-  { label: string; icon: typeof Bell; tone: string }
-> = {
-  scheme: { label: 'Schemes', icon: Landmark, tone: 'bg-forest-50 text-forest-700' },
-  document: { label: 'Documents', icon: FileText, tone: 'bg-emeraldteal-50 text-emeraldteal-800' },
-  service: { label: 'Services', icon: Flame, tone: 'bg-amber-50 text-amber-800' },
-  grievance: { label: 'Grievances', icon: Megaphone, tone: 'bg-red-50 text-red-700' },
-  system: { label: 'System', icon: Info, tone: 'bg-ink-900/5 text-ink-600' },
+const CATEGORY_META: Record<NotificationCategory, { icon: typeof Bell; tone: string }> = {
+  scheme: { icon: Landmark, tone: 'bg-forest-50 text-forest-700' },
+  document: { icon: FileText, tone: 'bg-emeraldteal-50 text-emeraldteal-800' },
+  service: { icon: Flame, tone: 'bg-amber-50 text-amber-800' },
+  grievance: { icon: Megaphone, tone: 'bg-red-50 text-red-700' },
+  system: { icon: Info, tone: 'bg-ink-900/5 text-ink-600' },
 }
 
 export function NotificationsPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const notifications = useAppStore((state) => state.notifications)
   const markNotificationRead = useAppStore((state) => state.markNotificationRead)
@@ -59,22 +58,24 @@ export function NotificationsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Notification centre"
-        title="Updates that need your attention"
-        description="Scheme recommendations, document reminders, grievance updates and service messages in one place."
+        eyebrow={t('notifications.eyebrow')}
+        title={t('notifications.title')}
+        description={t('notifications.description')}
         actions={
           <>
-            <Badge variant={unread ? 'amber' : 'muted'}>{unread} unread</Badge>
+            <Badge variant={unread ? 'amber' : 'muted'}>
+              {t('notifications.unread', { count: unread })}
+            </Badge>
             <Button
               size="sm"
               variant="outline"
               onClick={() => {
                 markAllNotificationsRead()
-                toast.success('All notifications marked as read')
+                toast.success(t('notifications.markedAll'))
               }}
               disabled={!unread}
             >
-              <CheckCheck /> Mark all read
+              <CheckCheck /> {t('notifications.markAll')}
             </Button>
           </>
         }
@@ -93,7 +94,7 @@ export function NotificationsPage() {
                 : 'border-ink-900/15 bg-white text-ink-600 hover:bg-paper',
             )}
           >
-            All
+            {t('notifications.all')}
           </button>
           {(Object.keys(CATEGORY_META) as NotificationCategory[]).map((category) => (
             <button
@@ -108,7 +109,7 @@ export function NotificationsPage() {
                   : 'border-ink-900/15 bg-white text-ink-600 hover:bg-paper',
               )}
             >
-              {CATEGORY_META[category].label}
+              {t(`notifications.categories.${category}`)}
             </button>
           ))}
         </div>
@@ -118,19 +119,19 @@ export function NotificationsPage() {
           onClick={() => setUnreadOnly((value) => !value)}
           aria-pressed={unreadOnly}
         >
-          {unreadOnly ? <Bell /> : <BellOff />} Unread only
+          {unreadOnly ? <Bell /> : <BellOff />} {t('notifications.unreadOnly')}
         </Button>
       </div>
 
       {filtered.length === 0 ? (
         <EmptyState
           icon={BellOff}
-          title={unreadOnly ? 'No unread notifications' : 'No notifications in this category'}
-          description="New updates will appear here. You can change reminder preferences in your profile."
+          title={unreadOnly ? t('notifications.noneUnread') : t('notifications.noneCategory')}
+          description={t('notifications.emptyBody')}
           action={
             <Button asChild size="sm" variant="outline">
               <Link to="/app/profile">
-                <Settings /> Notification settings
+                <Settings /> {t('notifications.settings')}
               </Link>
             </Button>
           }
@@ -159,13 +160,13 @@ export function NotificationsPage() {
                       </p>
                       {!notification.read ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-600" /> New
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-600" /> {t('notifications.new')}
                         </span>
                       ) : null}
                     </div>
                     <p className="mt-0.5 text-sm leading-relaxed text-ink-500">{notification.body}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-ink-400">
-                      <span>{meta.label}</span>
+                      <span>{t(`notifications.categories.${notification.category}`)}</span>
                       <span aria-hidden="true">·</span>
                       <span>{relativeTime(notification.createdAt)}</span>
                       {!notification.read ? (
@@ -176,7 +177,7 @@ export function NotificationsPage() {
                             className="font-medium text-forest-800 hover:underline"
                             onClick={() => markNotificationRead(notification.id)}
                           >
-                            Mark read
+                            {t('notifications.markRead')}
                           </button>
                         </>
                       ) : null}
@@ -188,7 +189,7 @@ export function NotificationsPage() {
                       onClick={() => openNotification(notification.id, notification.to)}
                       className="flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-ink-900/10 px-2.5 text-xs font-semibold text-ink-700 transition hover:bg-paper"
                     >
-                      Open <ChevronRight className="h-3.5 w-3.5" />
+                      {t('notifications.open')} <ChevronRight className="h-3.5 w-3.5" />
                     </button>
                   ) : null}
                 </div>
@@ -199,15 +200,15 @@ export function NotificationsPage() {
       )}
 
       <div className="rounded-2xl border border-ink-900/10 bg-white p-4">
-        <p className="text-sm font-semibold text-ink-900">Reminder preferences</p>
+        <p className="text-sm font-semibold text-ink-900">{t('notifications.reminderPrefs')}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {Object.entries(notificationPrefs).map(([key, enabled]) => (
             <Badge key={key} variant={enabled ? 'default' : 'muted'}>
-              {key}: {enabled ? 'on' : 'off'}
+              {key}: {enabled ? t('notifications.on') : t('notifications.off')}
             </Badge>
           ))}
           <Button asChild size="sm" variant="ghost">
-            <Link to="/app/profile">Change <ChevronRight /></Link>
+            <Link to="/app/profile">{t('notifications.change')} <ChevronRight /></Link>
           </Button>
         </div>
       </div>

@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
   AlertCircle,
   ArrowLeft,
-  ArrowRight,
   Bookmark,
   BookmarkCheck,
   CheckCircle2,
   ClipboardList,
   ExternalLink,
-  FileCheck2,
   Info,
   ListChecks,
   Loader2,
@@ -21,6 +20,7 @@ import {
 import { PageHeader } from '../components/shared/PageHeader'
 import { EligibilityBadge } from '../components/shared/StatusBadge'
 import { ErrorState } from '../components/shared/ErrorState'
+import { SchemeDocumentChecklist } from '../components/documents/SchemeDocumentChecklist'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
@@ -30,12 +30,14 @@ import { Skeleton } from '../components/ui/skeleton'
 import { useAppStore } from '../store/useAppStore'
 import { getScheme } from '../services/schemes.service'
 import { assessScheme, readinessFor } from '../lib/eligibility'
-import { DOCUMENT_META_MAP } from '../mocks/documents'
+import { ruleLabel, schemeText } from '../lib/schemeText'
 import { formatDate, uid } from '../lib/utils'
 import type { Scheme } from '../types'
 
 export function SchemeDetailPage() {
+  const { t } = useTranslation()
   const { schemeId = '' } = useParams()
+  const language = useAppStore((state) => state.language)
   const citizen = useAppStore((state) => state.citizen)
   const documents = useAppStore((state) => state.documents)
   const savedSchemeIds = useAppStore((state) => state.savedSchemeIds)
@@ -47,6 +49,7 @@ export function SchemeDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
   const [checkedAt, setCheckedAt] = useState<string | null>(null)
+  const tamil = language === 'ta'
 
   useEffect(() => {
     let active = true
@@ -56,11 +59,11 @@ export function SchemeDetailPage() {
     getScheme(schemeId)
       .then((result) => {
         if (!active) return
-        if (!result) setError('This scheme does not exist. It may have been removed from the catalogue.')
+        if (!result) setError(t('scheme.notFound'))
         else setScheme(result)
       })
       .catch(() => {
-        if (active) setError('The scheme could not be loaded.')
+        if (active) setError(t('scheme.loadFailed'))
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -68,7 +71,9 @@ export function SchemeDetailPage() {
     return () => {
       active = false
     }
-  }, [schemeId])
+    // The message only changes with the language.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schemeId, language])
 
   const availableDocs = useMemo(
     () =>
@@ -107,37 +112,33 @@ export function SchemeDetailPage() {
       <div className="space-y-4">
         <Button asChild variant="ghost" size="sm">
           <Link to="/app/schemes">
-            <ArrowLeft /> Back to schemes
+            <ArrowLeft /> {t('scheme.backToSchemes')}
           </Link>
         </Button>
-        <ErrorState
-          title="Scheme not available"
-          description={error ?? 'This scheme is not in the catalogue.'}
-        />
+        <ErrorState title={t('scheme.notAvailable')} description={error ?? t('scheme.notFound')} />
       </div>
     )
   }
 
+  const text = schemeText(scheme, tamil)
   const saved = savedSchemeIds.includes(scheme.id)
   const metCount = result.met.length
   const totalCriteria = scheme.rules.length
-  const criteriaProgress = Math.round((metCount / totalCriteria) * 100)
+  const criteriaProgress = totalCriteria ? Math.round((metCount / totalCriteria) * 100) : 100
 
   const recheck = () => {
     setChecking(true)
     window.setTimeout(() => {
       setChecking(false)
       setCheckedAt(new Date().toISOString())
-      toast.success('Preliminary check refreshed', {
-        description: 'The result uses your profile and document wallet.',
-      })
+      toast.success(t('scheme.checkRefreshed'), { description: t('scheme.checkRefreshedBody') })
     }, 800)
   }
 
   const trackPreparation = () => {
     addAction({
       id: uid('act'),
-      title: `Prepare documents for ${scheme.name}`,
+      title: t('scheme.trackPreparation'),
       description: readiness.nextSteps[0],
       category: 'scheme',
       priority: result.status === 'eligible' ? 'medium' : 'low',
@@ -146,9 +147,7 @@ export function SchemeDetailPage() {
       to: '/app/documents',
       createdAt: new Date().toISOString(),
     })
-    toast.success('Added to My Actions', {
-      description: 'A preparation task now appears in your action centre.',
-    })
+    toast.success(t('scheme.addedToActions'), { description: t('scheme.addedToActionsBody') })
   }
 
   return (
@@ -156,7 +155,7 @@ export function SchemeDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link to="/app/schemes">
-            <ArrowLeft /> All schemes
+            <ArrowLeft /> {t('scheme.backToSchemes')}
           </Link>
         </Button>
         <div className="flex items-center gap-2">
@@ -165,32 +164,33 @@ export function SchemeDetailPage() {
             size="sm"
             onClick={() => {
               toggleSavedScheme(scheme.id)
-              toast.success(saved ? 'Removed from saved schemes' : 'Scheme saved')
+              toast.success(saved ? t('scheme.removedToast') : t('scheme.savedToast'))
             }}
           >
-            {saved ? <BookmarkCheck /> : <Bookmark />} {saved ? 'Saved' : 'Save scheme'}
+            {saved ? <BookmarkCheck /> : <Bookmark />}{' '}
+            {saved ? t('scheme.saved') : t('scheme.save')}
           </Button>
           <Button asChild variant="outline" size="sm">
             <a href={scheme.officialSource.url} target="_blank" rel="noreferrer noopener">
-              Official source <ExternalLink />
+              {t('scheme.officialSource')} <ExternalLink />
             </a>
           </Button>
         </div>
       </div>
 
       <PageHeader
-        eyebrow={`${scheme.category === 'central' ? 'Central government' : `${scheme.state} state`} · ${scheme.domain}`}
-        title={scheme.name}
-        description={scheme.summary}
+        eyebrow={`${scheme.category === 'central' ? t('scheme.central') : t('scheme.state', { state: scheme.state })} · ${scheme.domain}`}
+        title={text.name}
+        description={text.summary}
       />
-      <p className="tamil-text -mt-2 text-sm text-ink-500">{scheme.nameTa}</p>
+      {tamil ? null : <p className="tamil-text -mt-2 text-sm text-ink-500">{scheme.nameTa}</p>}
 
       <div className="grid gap-5 lg:grid-cols-[1.55fr_0.85fr]">
         <div className="space-y-5">
           <Card>
             <CardHeader className="pb-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle>Preliminary eligibility assessment</CardTitle>
+                <CardTitle>{t('scheme.preliminary')}</CardTitle>
                 <EligibilityBadge status={result.status} />
               </div>
             </CardHeader>
@@ -199,9 +199,9 @@ export function SchemeDetailPage() {
 
               <div className="mt-4 rounded-xl bg-paper p-3.5">
                 <div className="flex items-center justify-between text-xs font-medium text-ink-600">
-                  <span>Criteria met</span>
+                  <span>{t('scheme.criteriaMet')}</span>
                   <span>
-                    {metCount} of {totalCriteria}
+                    {metCount} {t('scheme.of')} {totalCriteria}
                   </span>
                 </div>
                 <Progress value={criteriaProgress} className="mt-2" />
@@ -210,35 +210,35 @@ export function SchemeDetailPage() {
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                   <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-green-800">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> What fits
+                    <CheckCircle2 className="h-3.5 w-3.5" /> {t('scheme.whatFits')}
                   </h3>
                   <ul className="mt-2 space-y-1.5">
                     {result.met.length ? (
                       result.met.map((item) => (
                         <li key={item} className="flex items-start gap-1.5 text-xs text-ink-600">
                           <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-green-600" />
-                          {item}
+                          {ruleLabel(item, tamil)}
                         </li>
                       ))
                     ) : (
-                      <li className="text-xs text-ink-500">No criteria met yet in this workspace profile.</li>
+                      <li className="text-xs text-ink-500">{t('scheme.noCriteriaMet')}</li>
                     )}
                   </ul>
                 </div>
                 <div>
                   <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-red-800">
-                    <XCircle className="h-3.5 w-3.5" /> What does not fit
+                    <XCircle className="h-3.5 w-3.5" /> {t('scheme.whatDoesNotFit')}
                   </h3>
                   <ul className="mt-2 space-y-1.5">
                     {result.unmet.length ? (
                       result.unmet.map((item) => (
                         <li key={item} className="flex items-start gap-1.5 text-xs text-ink-600">
                           <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-red-500" />
-                          {item}
+                          {ruleLabel(item, tamil)}
                         </li>
                       ))
                     ) : (
-                      <li className="text-xs text-ink-500">No failed criteria in this workspace profile.</li>
+                      <li className="text-xs text-ink-500">{t('scheme.noFailedCriteria')}</li>
                     )}
                   </ul>
                 </div>
@@ -247,21 +247,21 @@ export function SchemeDetailPage() {
               {result.missingInfo.length ? (
                 <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5">
                   <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-900">
-                    <AlertCircle className="h-3.5 w-3.5" /> Information missing
+                    <AlertCircle className="h-3.5 w-3.5" /> {t('scheme.informationMissing')}
                   </h3>
                   <ul className="mt-2 space-y-1.5">
                     {result.missingInfo.map((item) => (
                       <li key={item} className="text-xs text-amber-900">
-                        {item}
+                        {ruleLabel(item, tamil)}
                       </li>
                     ))}
                   </ul>
                   <div className="mt-2.5 flex flex-wrap gap-2">
                     <Button asChild size="sm" variant="outline">
-                      <Link to="/app/profile">Add information</Link>
+                      <Link to="/app/profile">{t('scheme.addInformation')}</Link>
                     </Button>
                     <Button asChild size="sm" variant="outline">
-                      <Link to="/app/documents">Add documents</Link>
+                      <Link to="/app/documents">{t('scheme.addDocuments')}</Link>
                     </Button>
                   </div>
                 </div>
@@ -270,21 +270,21 @@ export function SchemeDetailPage() {
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Button size="sm" onClick={recheck} disabled={checking}>
                   {checking ? <Loader2 className="animate-spin" /> : <ListChecks />}
-                  {checking ? 'Checking…' : 'Check eligibility again'}
+                  {checking ? t('scheme.checking') : t('scheme.checkAgain')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={trackPreparation}>
-                  <ClipboardList /> Track preparation
+                  <ClipboardList /> {t('scheme.trackPreparation')}
                 </Button>
                 <span className="text-[11px] text-ink-400">
-                  {checkedAt ? `Checked ${formatDate(checkedAt)}` : `Last check · ${formatDate(result.checkedAt)}`}
+                  {checkedAt
+                    ? t('scheme.checkedOn', { date: formatDate(checkedAt) })
+                    : t('scheme.lastCheck', { date: formatDate(result.checkedAt) })}
                 </span>
               </div>
 
               {result.status === 'eligible' ? (
                 <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
-                  <ShieldAlert className="mr-1 inline h-3 w-3" />
-                  This is a preliminary indication from the published rule set. It is not an official
-                  approval and does not guarantee a benefit.
+                  <ShieldAlert className="mr-1 inline h-3 w-3" /> {t('scheme.disclaimer')}
                 </p>
               ) : null}
             </CardContent>
@@ -292,75 +292,20 @@ export function SchemeDetailPage() {
 
           <Card id="documents">
             <CardHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle>Required document checklist</CardTitle>
-                <Badge variant="muted">
-                  {readiness.available.length}/{scheme.requiredDocuments.length} ready
-                </Badge>
-              </div>
+              <CardTitle>{t('application.requiredDocuments')}</CardTitle>
             </CardHeader>
             <CardContent>
-              <Progress value={readiness.progress} />
-              <ul className="mt-4 space-y-2">
-                {scheme.requiredDocuments.map((docType) => {
-                  const record = documents.find((doc) => doc.type === docType)
-                  const ready = record?.status === 'verified' || record?.status === 'available'
-                  const expired = record?.status === 'expired'
-                  return (
-                    <li
-                      key={docType}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink-900/10 px-3 py-2.5"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        {ready ? (
-                          <CheckCircle2 className="h-4 w-4 text-green-700" />
-                        ) : expired ? (
-                          <AlertCircle className="h-4 w-4 text-red-600" />
-                        ) : (
-                          <FileCheck2 className="h-4 w-4 text-amber-600" />
-                        )}
-                        <div>
-                          <p className="text-sm font-medium text-ink-900">{DOCUMENT_META_MAP[docType].label}</p>
-                          <p className="text-[11px] text-ink-500">
-                            {ready
-                              ? `Available · ${record?.maskedReference}`
-                              : expired
-                                ? 'Expired · renew before applying'
-                                : 'Not added to your document wallet'}
-                          </p>
-                        </div>
-                      </div>
-                      <Badge variant={ready ? 'success' : expired ? 'danger' : 'warning'}>
-                        {ready ? 'Ready' : expired ? 'Expired' : 'Missing'}
-                      </Badge>
-                    </li>
-                  )
-                })}
-              </ul>
-              <div className="mt-3 rounded-xl bg-paper p-3">
-                <p className="text-xs font-semibold text-ink-700">Recommended next steps</p>
-                <ul className="mt-1.5 space-y-1">
-                  {readiness.nextSteps.map((step) => (
-                    <li key={step} className="flex items-start gap-1.5 text-xs text-ink-600">
-                      <ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-emeraldteal-700" />
-                      {step}
-                    </li>
-                  ))}
-                </ul>
-                <Button asChild size="sm" variant="outline" className="mt-3">
-                  <Link to="/app/documents">Open Document Hub</Link>
-                </Button>
-              </div>
+              <SchemeDocumentChecklist scheme={scheme} />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>How to apply</CardTitle>
+              <CardTitle>{t('scheme.howToApply')}</CardTitle>
             </CardHeader>
             <CardContent>
               <ol className="space-y-3">
-                {scheme.applicationSteps.map((step, index) => (
+                {text.steps.map((step, index) => (
                   <li key={step} className="flex gap-3">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-forest-700 text-xs font-bold text-white">
                       {index + 1}
@@ -371,12 +316,10 @@ export function SchemeDetailPage() {
               </ol>
               <Button asChild className="mt-4" size="sm">
                 <a href={scheme.officialSource.url} target="_blank" rel="noreferrer noopener">
-                  Apply on {scheme.officialSource.label} <ExternalLink />
+                  {t('scheme.applyOn', { site: scheme.officialSource.label })} <ExternalLink />
                 </a>
               </Button>
-              <p className="mt-2 text-[11px] text-ink-400">
-                Opens an external official site. Namma Seva does not submit applications.
-              </p>
+              <p className="mt-2 text-[11px] text-ink-400">{t('scheme.externalNote')}</p>
             </CardContent>
           </Card>
         </div>
@@ -384,29 +327,29 @@ export function SchemeDetailPage() {
         <aside className="space-y-5">
           <Card>
             <CardHeader>
-              <CardTitle>Benefit at a glance</CardTitle>
+              <CardTitle>{t('scheme.benefitAtGlance')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div>
-                <p className="text-xs text-ink-500">Benefit</p>
-                <p className="font-medium text-ink-900">{scheme.benefit}</p>
+                <p className="text-xs text-ink-500">{t('scheme.benefit')}</p>
+                <p className="font-medium text-ink-900">{text.benefit}</p>
               </div>
               <Separator />
               <div>
-                <p className="text-xs text-ink-500">Estimated amount</p>
+                <p className="text-xs text-ink-500">{t('scheme.amount')}</p>
                 <p className="font-semibold text-forest-800">{scheme.benefitAmount}</p>
               </div>
               <Separator />
               <div>
-                <p className="text-xs text-ink-500">Typical processing time</p>
+                <p className="text-xs text-ink-500">{t('scheme.processingTime')}</p>
                 <p className="font-medium text-ink-900">{scheme.processingTime}</p>
               </div>
               <Separator />
               <div>
-                <p className="text-xs text-ink-500">Applies in</p>
+                <p className="text-xs text-ink-500">{t('scheme.appliesIn')}</p>
                 <p className="flex items-center gap-1.5 font-medium text-ink-900">
                   <MapPin className="h-3.5 w-3.5 text-emeraldteal-700" />
-                  {scheme.category === 'central' ? 'All India' : `${scheme.state}`}
+                  {scheme.category === 'central' ? t('scheme.allIndia') : scheme.state}
                 </p>
               </div>
               <div className="flex flex-wrap gap-1.5 pt-1">
@@ -421,7 +364,7 @@ export function SchemeDetailPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Official source</CardTitle>
+              <CardTitle>{t('scheme.officialSource')}</CardTitle>
             </CardHeader>
             <CardContent>
               <a
@@ -433,23 +376,16 @@ export function SchemeDetailPage() {
                 {scheme.officialSource.label}
                 <ExternalLink className="h-4 w-4" />
               </a>
-              <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
-                Verify current rules, deadlines and documents on the official portal. The rule set
-                shown here is simplified.
-              </p>
+              <p className="mt-2 text-[11px] leading-relaxed text-ink-500">{t('scheme.verifyNote')}</p>
             </CardContent>
           </Card>
 
           <div className="rounded-2xl border border-ink-900/10 bg-white p-4">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-900">
-              <Info className="h-3.5 w-3.5 text-emeraldteal-700" /> How eligibility is assessed
+              <Info className="h-3.5 w-3.5 text-emeraldteal-700" /> {t('scheme.howAssessed')}
             </p>
-            <p className="mt-1.5 text-xs leading-relaxed text-ink-500">
-              Rules read your age, income range, occupation, household size, state, circumstances
-              and document types. They do not access any government database.
-            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-500">{t('scheme.howAssessedBody')}</p>
           </div>
-
         </aside>
       </div>
     </div>

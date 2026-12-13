@@ -33,6 +33,8 @@ export function presentDocument(doc) {
     note: json.note || json.reviewNote || undefined,
     uploadedAt: json.createdAt,
     reviewedAt: json.reviewedAt,
+    schemeId: json.schemeId || '',
+    applicationId: json.applicationId || '',
   }
 }
 

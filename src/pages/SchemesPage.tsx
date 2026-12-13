@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
   ArrowRight,
@@ -25,14 +26,18 @@ import { useAppStore } from '../store/useAppStore'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { getRecommendations } from '../services/schemes.service'
 import { SCHEME_DOMAINS } from '../mocks/schemes'
+import { schemeText } from '../lib/schemeText'
 import { cn } from '../lib/utils'
 import type { EligibilityStatus, SchemeCategory, SchemeDomain } from '../types'
 
 export function SchemesPage() {
+  const { t } = useTranslation()
+  const language = useAppStore((state) => state.language)
   const citizen = useAppStore((state) => state.citizen)
   const documents = useAppStore((state) => state.documents)
   const savedSchemeIds = useAppStore((state) => state.savedSchemeIds)
   const toggleSavedScheme = useAppStore((state) => state.toggleSavedScheme)
+  const tamil = language === 'ta'
 
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<SchemeCategory | 'all'>('all')
@@ -91,25 +96,23 @@ export function SchemesPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="AI Entitlement Finder"
-        title="Benefits you may qualify for"
-        description="A preliminary match against a scheme catalogue. Every result explains the reason and what information is still missing."
+        eyebrow={t('schemes.eyebrow')}
+        title={t('schemes.title')}
+        description={t('schemes.description')}
         actions={
-          <>
-            <Button asChild variant="outline" size="sm">
-              <Link to="/app/assistant">
-                <Sparkles /> Ask the assistant
-              </Link>
-            </Button>
-          </>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/app/assistant">
+              <Sparkles /> {t('schemes.askAssistant')}
+            </Link>
+          </Button>
         }
       />
 
       <div className="grid gap-3 sm:grid-cols-3">
         {[
-          { label: 'Potentially eligible', value: counts.eligible, tone: 'text-green-800 bg-green-50 border-green-200' },
-          { label: 'Need more information', value: counts.moreInfo, tone: 'text-amber-900 bg-amber-50 border-amber-200' },
-          { label: 'Saved for later', value: counts.saved, tone: 'text-forest-800 bg-forest-50 border-forest-200' },
+          { label: t('schemes.eligible'), value: counts.eligible, tone: 'text-green-800 bg-green-50 border-green-200' },
+          { label: t('schemes.moreInfo'), value: counts.moreInfo, tone: 'text-amber-900 bg-amber-50 border-amber-200' },
+          { label: t('schemes.savedForLater'), value: counts.saved, tone: 'text-forest-800 bg-forest-50 border-forest-200' },
         ].map((stat) => (
           <div key={stat.label} className={cn('rounded-2xl border p-4', stat.tone)}>
             <p className="text-2xl font-bold">{stat.value}</p>
@@ -125,29 +128,29 @@ export function SchemesPage() {
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search schemes, benefits or tags…"
+              placeholder={t('schemes.searchPlaceholder')}
               className="pl-10"
-              aria-label="Search schemes"
+              aria-label={t('schemes.searchLabel')}
             />
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex">
             <Select
               value={category}
               onChange={(event) => setCategory(event.target.value as SchemeCategory | 'all')}
-              aria-label="Scheme level"
+              aria-label={t('schemes.levelLabel')}
               className="lg:w-[140px]"
             >
-              <option value="all">All levels</option>
-              <option value="central">Central</option>
-              <option value="state">State</option>
+              <option value="all">{t('schemes.allLevels')}</option>
+              <option value="central">{t('schemes.central')}</option>
+              <option value="state">{t('schemes.state')}</option>
             </Select>
             <Select
               value={domain}
               onChange={(event) => setDomain(event.target.value as SchemeDomain | 'all')}
-              aria-label="Scheme category"
+              aria-label={t('schemes.categoryLabel')}
               className="lg:w-[160px]"
             >
-              <option value="all">All categories</option>
+              <option value="all">{t('schemes.allCategories')}</option>
               {SCHEME_DOMAINS.map((item) => (
                 <option key={item} value={item}>
                   {item}
@@ -157,13 +160,13 @@ export function SchemesPage() {
             <Select
               value={status}
               onChange={(event) => setStatus(event.target.value as EligibilityStatus | 'all')}
-              aria-label="Eligibility status"
+              aria-label={t('schemes.statusLabel')}
               className="lg:w-[190px]"
             >
-              <option value="all">All eligibility states</option>
-              <option value="eligible">Potentially eligible</option>
-              <option value="more-info">More information required</option>
-              <option value="not-met">Criteria not met</option>
+              <option value="all">{t('schemes.allStatuses')}</option>
+              <option value="eligible">{t('schemes.eligible')}</option>
+              <option value="more-info">{t('status.pending')}</option>
+              <option value="not-met">{t('schemes.notMet')}</option>
             </Select>
             <Button
               variant={savedOnly ? 'secondary' : 'outline'}
@@ -171,19 +174,19 @@ export function SchemesPage() {
               aria-pressed={savedOnly}
               className="lg:w-auto"
             >
-              <Bookmark /> Saved
+              <Bookmark /> {t('schemes.savedButton')}
             </Button>
           </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500">
           <span>
-            {filtered.length} scheme{filtered.length === 1 ? '' : 's'} shown
-            {loading ? ' · loading results…' : ''}
+            {t('schemes.shown', { count: filtered.length })}
+            {loading ? ` · ${t('schemes.loadingResults')}` : ''}
           </span>
           <div className="flex items-center gap-2">
             <Filter className="h-3.5 w-3.5" />
             <button type="button" onClick={clearFilters} className="font-medium text-forest-800 hover:underline">
-              Clear filters
+              {t('schemes.clearFilters')}
             </button>
           </div>
         </div>
@@ -196,11 +199,11 @@ export function SchemesPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={SlidersHorizontal}
-          title="No schemes match these filters"
-          description="Try a wider category, a different eligibility state, or clear the filters."
+          title={t('schemes.noMatch')}
+          description={t('schemes.noMatchBody')}
           action={
             <Button variant="outline" size="sm" onClick={clearFilters}>
-              Clear filters
+              {t('schemes.clearFilters')}
             </Button>
           }
         />
@@ -210,6 +213,7 @@ export function SchemesPage() {
             const saved = savedSchemeIds.includes(scheme.id)
             const ready = scheme.requiredDocuments.filter((doc) => documentTypes.includes(doc)).length
             const progress = Math.round((ready / scheme.requiredDocuments.length) * 100)
+            const text = schemeText(scheme, tamil)
             return (
               <div
                 key={scheme.id}
@@ -223,8 +227,8 @@ export function SchemesPage() {
                     type="button"
                     onClick={() => {
                       toggleSavedScheme(scheme.id)
-                      toast.success(saved ? 'Removed from saved schemes' : 'Scheme saved', {
-                        description: scheme.name,
+                      toast.success(saved ? t('schemes.removedToast') : t('schemes.savedToast'), {
+                        description: text.name,
                       })
                     }}
                     className={cn(
@@ -234,17 +238,22 @@ export function SchemesPage() {
                         : 'border-ink-900/10 text-ink-500 hover:bg-paper',
                     )}
                     aria-pressed={saved}
-                    aria-label={saved ? `Unsave ${scheme.name}` : `Save ${scheme.name}`}
+                    aria-label={
+                      saved
+                        ? t('schemes.unsaveAria', { name: text.name })
+                        : t('schemes.saveAria', { name: text.name })
+                    }
                   >
                     {saved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
-                    {saved ? 'Saved' : 'Save'}
+                    {saved ? t('schemes.saved') : t('schemes.save')}
                   </button>
                 </div>
-                <h2 className="mt-3 text-base font-semibold leading-snug text-ink-900">{scheme.name}</h2>
+                <h2 className="mt-3 text-base font-semibold leading-snug text-ink-900">{text.name}</h2>
                 <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-ink-400">
-                  {scheme.category === 'central' ? 'Central government' : `${scheme.state} state`} · {scheme.domain}
+                  {scheme.category === 'central' ? t('scheme.central') : t('scheme.state', { state: scheme.state })} ·{' '}
+                  {scheme.domain}
                 </p>
-                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-500">{scheme.summary}</p>
+                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-500">{text.summary}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <EligibilityBadge status={result.status} />
                   <Badge variant="muted">{scheme.benefitAmount}</Badge>
@@ -252,7 +261,7 @@ export function SchemesPage() {
 
                 <div className="mt-4">
                   <div className="flex items-center justify-between text-[11px] text-ink-500">
-                    <span>Document readiness</span>
+                    <span>{t('schemes.documentReadiness')}</span>
                     <span className="font-semibold text-ink-700">
                       {ready}/{scheme.requiredDocuments.length}
                     </span>
@@ -262,7 +271,7 @@ export function SchemesPage() {
 
                 <Button asChild variant="secondary" className="mt-4 w-full">
                   <Link to={`/app/schemes/${scheme.id}`}>
-                    View details <ArrowRight />
+                    {t('schemes.viewDetails')} <ArrowRight />
                   </Link>
                 </Button>
               </div>
@@ -270,7 +279,6 @@ export function SchemesPage() {
           })}
         </div>
       )}
-
-          </div>
+    </div>
   )
 }

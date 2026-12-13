@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BarChart3, Bell, ClipboardList, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react'
+import { BarChart3, Bell, ClipboardList, FileCheck2, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react'
 import { LogoMark } from '../shared/Logo'
 import { LanguageToggle } from '../shared/LanguageToggle'
 import { useAppStore } from '../../store/useAppStore'
@@ -11,6 +11,7 @@ import { cn, initials } from '../../lib/utils'
 const officerNav = [
   { to: '/officer', key: 'overview', icon: LayoutDashboard, end: true },
   { to: '/officer/queue', key: 'queue', icon: ClipboardList },
+  { to: '/officer/documents', key: 'review', icon: FileCheck2 },
   { to: '/officer/analytics', key: 'analytics', icon: BarChart3 },
 ]
 
@@ -20,8 +21,8 @@ export function OfficerLayout() {
   const session = useAuthStore((state) => state.session)
   const grievances = useAppStore((state) => state.grievances)
   const open = grievances.filter((item) => item.status !== 'resolved').length
-  const officerName = session?.user.name ?? 'Municipal Officer'
-  const designation = session?.user.designation ?? 'Municipal Officer'
+  const officerName = session?.user.name ?? t('common.officer')
+  const designation = session?.user.designation ?? t('common.officer')
 
   return (
     <div className="min-h-screen bg-paper">
@@ -29,7 +30,7 @@ export function OfficerLayout() {
         href="#officer-main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-forest-700 focus:px-4 focus:py-2 focus:text-white"
       >
-        Skip to content
+        {t('layout.skipToContent')}
       </a>
 
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col bg-forest-900 text-forest-100 lg:flex">
@@ -38,13 +39,13 @@ export function OfficerLayout() {
           <div className="leading-tight">
             <p className="text-sm font-bold text-white">Namma Seva</p>
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-forest-300">
-              Officer console
+              {t('layout.officerConsole')}
             </p>
           </div>
         </div>
-        <nav aria-label="Officer workspace" className="flex-1 overflow-y-auto px-3 py-4">
+        <nav aria-label={t('layout.officerNav')} className="flex-1 overflow-y-auto px-3 py-4">
           <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-forest-400">
-            Municipal operations
+            {t('layout.municipalOperations')}
           </p>
           <div className="space-y-0.5">
             {officerNav.map((item) => {
@@ -87,7 +88,7 @@ export function OfficerLayout() {
             onClick={logout}
             className="flex min-h-10 w-full items-center gap-2 rounded-xl px-3 text-xs font-semibold text-forest-100 transition hover:bg-white/10"
           >
-            <LogOut className="h-4 w-4" /> Sign out
+            <LogOut className="h-4 w-4" /> {t('layout.signOut')}
           </button>
         </div>
       </aside>
@@ -100,8 +101,8 @@ export function OfficerLayout() {
                 <ShieldCheck className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-ink-900">Ward operations · Madurai</p>
-                <p className="truncate text-xs text-ink-500">Municipal officer workspace</p>
+                <p className="truncate text-sm font-semibold text-ink-900">{t('layout.wardOperations')}</p>
+                <p className="truncate text-xs text-ink-500">{t('layout.officerWorkspace')}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -109,7 +110,7 @@ export function OfficerLayout() {
               <NavLink
                 to="/officer/queue"
                 className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ink-900/10 bg-white text-ink-700 transition hover:bg-paper"
-                aria-label={`Grievance queue, ${open} open`}
+                aria-label={t('layout.queueAria', { count: open })}
               >
                 <Bell className="h-4 w-4" />
                 {open > 0 ? (
@@ -124,15 +125,15 @@ export function OfficerLayout() {
                 </span>
                 <span className="hidden text-xs font-medium text-ink-700 sm:block">
                   {officerName}
-                  <span className="ml-1 text-ink-400">· Officer</span>
+                  <span className="ml-1 text-ink-400">· {t('layout.officerLabel')}</span>
                 </span>
               </span>
               <button
                 type="button"
                 onClick={logout}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ink-900/10 bg-white text-ink-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
-                aria-label="Sign out"
-                title="Sign out"
+                aria-label={t('layout.signOut')}
+                title={t('layout.signOut')}
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -145,8 +146,8 @@ export function OfficerLayout() {
         </main>
 
         <nav
-          aria-label="Officer mobile navigation"
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-ink-900/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+          aria-label={t('layout.officerMobileNav')}
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-ink-900/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
         >
           {officerNav.map((item) => {
             const Icon = item.icon

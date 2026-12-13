@@ -36,6 +36,14 @@ import {
   uploadDocument,
 } from '../controllers/documents.js'
 import {
+  getApplication,
+  listApplications,
+  listDocumentsForReview,
+  reviewApplication,
+  submitApplication,
+  uploadApplicationDocument,
+} from '../controllers/applications.js'
+import {
   createGrievance,
   getGrievance,
   getGrievanceStats,
@@ -94,6 +102,15 @@ router.patch('/citizens/:id', authenticate, updateCitizen)
 // Deterministic eligibility and the document readiness comparison.
 router.post('/eligibility/check', authenticate, checkEligibility)
 router.get('/documents/readiness', authenticate, getDocumentReadiness)
+
+// Scheme applications: a document checklist per scheme, uploads, submission
+// and officer review. Files stay linked to the scheme and the application.
+router.get('/officer/documents', authenticate, requireRole('officer'), listDocumentsForReview)
+router.get('/applications', authenticate, requireRole('officer'), listApplications)
+router.get('/applications/:schemeId', authenticate, getApplication)
+router.post('/applications/:schemeId/documents', authenticate, uploadApplicationDocument)
+router.post('/applications/:schemeId/submit', authenticate, submitApplication)
+router.patch('/applications/:id/review', authenticate, requireRole('officer'), reviewApplication)
 
 // Document Hub. Files are stored outside MongoDB and served only after an
 // ownership check.

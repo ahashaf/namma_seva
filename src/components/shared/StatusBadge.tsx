@@ -1,16 +1,17 @@
+import { useTranslation } from 'react-i18next'
 import { Badge } from '../ui/badge'
 import { GRIEVANCE_STATUS_LABELS } from '../../mocks/grievances'
 import type { DocumentStatus, EligibilityStatus, GrievanceStatus, ServiceRequestStatus } from '../../types'
 
 export function EligibilityBadge({ status }: { status: EligibilityStatus }) {
-  if (status === 'eligible')
-    return <Badge variant="success">Potentially eligible</Badge>
-  if (status === 'more-info')
-    return <Badge variant="warning">More information required</Badge>
-  return <Badge variant="danger">Criteria not met</Badge>
+  const { t } = useTranslation()
+  if (status === 'eligible') return <Badge variant="success">{t('schemes.eligible')}</Badge>
+  if (status === 'more-info') return <Badge variant="warning">{t('schemes.moreInfo')}</Badge>
+  return <Badge variant="danger">{t('schemes.notMet')}</Badge>
 }
 
 export function GrievanceStatusBadge({ status }: { status: GrievanceStatus }) {
+  const { t } = useTranslation()
   const variant =
     status === 'resolved'
       ? 'success'
@@ -21,29 +22,33 @@ export function GrievanceStatusBadge({ status }: { status: GrievanceStatus }) {
           : status === 'under-review'
             ? 'warning'
             : 'outline'
-  return <Badge variant={variant}>{GRIEVANCE_STATUS_LABELS[status]}</Badge>
+  const label = t(`grievanceStatus.${status}`, { defaultValue: GRIEVANCE_STATUS_LABELS[status] })
+  return <Badge variant={variant}>{label}</Badge>
 }
 
 export function DocumentStatusBadge({ status }: { status: DocumentStatus }) {
-  const copy: Record<DocumentStatus, { label: string; variant: 'success' | 'default' | 'warning' | 'danger' }> = {
-    verified: { label: 'Verified', variant: 'success' },
-    available: { label: 'Available', variant: 'default' },
-    missing: { label: 'Not added', variant: 'warning' },
-    expired: { label: 'Expired', variant: 'danger' },
+  const { t } = useTranslation()
+  const variants: Record<DocumentStatus, 'success' | 'default' | 'warning' | 'danger'> = {
+    verified: 'success',
+    available: 'default',
+    missing: 'warning',
+    expired: 'danger',
   }
-  const item = copy[status]
-  return <Badge variant={item.variant}>{item.label}</Badge>
+  return <Badge variant={variants[status]}>{t(`status.${status}`)}</Badge>
 }
 
 export function ServiceStatusBadge({ status }: { status: ServiceRequestStatus }) {
-  const copy: Record<ServiceRequestStatus, { label: string; variant: 'success' | 'teal' | 'amber' | 'outline' | 'warning' }> = {
-    requested: { label: 'Requested', variant: 'amber' },
-    confirmed: { label: 'Confirmed', variant: 'teal' },
-    'out-for-delivery': { label: 'Out for delivery', variant: 'teal' },
-    completed: { label: 'Completed', variant: 'success' },
-    open: { label: 'Open', variant: 'warning' },
-    acknowledged: { label: 'Acknowledged', variant: 'outline' },
+  const { t } = useTranslation()
+  const variants: Record<
+    ServiceRequestStatus,
+    'success' | 'teal' | 'amber' | 'outline' | 'warning'
+  > = {
+    requested: 'amber',
+    confirmed: 'teal',
+    'out-for-delivery': 'teal',
+    completed: 'success',
+    open: 'warning',
+    acknowledged: 'outline',
   }
-  const item = copy[status]
-  return <Badge variant={item.variant}>{item.label}</Badge>
+  return <Badge variant={variants[status]}>{t(`serviceStatus.${status}`)}</Badge>
 }

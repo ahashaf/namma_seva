@@ -1,4 +1,5 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Menu, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Logo } from '../shared/Logo'
@@ -6,13 +7,14 @@ import { Button } from '../ui/button'
 import { LanguageToggle } from '../shared/LanguageToggle'
 
 const links = [
-  { label: 'Features', to: '/#features' },
-  { label: 'How it works', to: '/#how-it-works' },
-  { label: 'Languages', to: '/#languages' },
-  { label: 'Privacy', to: '/#privacy' },
+  { key: 'features', to: '/#features' },
+  { key: 'howItWorks', to: '/#how-it-works' },
+  { key: 'languages', to: '/#languages' },
+  { key: 'privacy', to: '/#privacy' },
 ]
 
 export function PublicLayout() {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
@@ -38,20 +40,20 @@ export function PublicLayout() {
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-forest-700 focus:px-4 focus:py-2 focus:text-white"
       >
-        Skip to content
+        {t('layout.skipToContent')}
       </a>
       <header className="sticky top-0 z-40 border-b border-ink-900/10 bg-paper/90 backdrop-blur">
         <div className="container-page flex h-16 items-center justify-between gap-4">
           <Logo />
-          <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+          <nav aria-label={t('public.mainNav')} className="hidden items-center gap-1 md:flex">
             {links.map((link) => (
               <button
-                key={link.label}
+                key={link.key}
                 type="button"
                 onClick={() => go(link.to)}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-forest-50 hover:text-forest-800"
               >
-                {link.label}
+                {t(`public.${link.key}`)}
               </button>
             ))}
           </nav>
@@ -60,17 +62,17 @@ export function PublicLayout() {
               <LanguageToggle compact />
             </div>
             <Button asChild size="sm" variant="outline" className="hidden sm:inline-flex">
-              <Link to="/login">Sign in</Link>
+              <Link to="/login">{t('public.signIn')}</Link>
             </Button>
             <Button asChild size="sm" className="hidden sm:inline-flex">
-              <Link to="/register">Create account</Link>
+              <Link to="/register">{t('public.createAccount')}</Link>
             </Button>
             <button
               type="button"
               className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ink-900/10 bg-white text-ink-700 md:hidden"
               aria-expanded={open}
               aria-controls="mobile-menu"
-              aria-label={open ? 'Close menu' : 'Open menu'}
+              aria-label={open ? t('public.closeMenu') : t('public.openMenu')}
               onClick={() => setOpen((value) => !value)}
             >
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -79,25 +81,25 @@ export function PublicLayout() {
         </div>
         {open ? (
           <div id="mobile-menu" className="border-t border-ink-900/10 bg-white px-4 py-4 md:hidden">
-            <nav aria-label="Mobile" className="flex flex-col gap-1">
+            <nav aria-label={t('public.mobileNav')} className="flex flex-col gap-1">
               {links.map((link) => (
                 <button
-                  key={link.label}
+                  key={link.key}
                   type="button"
                   onClick={() => go(link.to)}
                   className="rounded-lg px-3 py-3 text-left text-sm font-medium text-ink-700 hover:bg-paper"
                 >
-                  {link.label}
+                  {t(`public.${link.key}`)}
                 </button>
               ))}
             </nav>
             <div className="mt-3 flex items-center gap-2">
               <LanguageToggle compact />
               <Button asChild variant="outline" className="flex-1">
-                <Link to="/login">Sign in</Link>
+                <Link to="/login">{t('public.signIn')}</Link>
               </Button>
               <Button asChild className="flex-1">
-                <Link to="/register">Create account</Link>
+                <Link to="/register">{t('public.createAccount')}</Link>
               </Button>
             </div>
           </div>
@@ -113,34 +115,28 @@ export function PublicLayout() {
           <div>
             <Logo />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-500">
-              One platform for benefits, documents, everyday services and civic complaints — built
-              around the citizen, not the department.
+              {t('public.footerBody')}
             </p>
           </div>
-          <FooterColumn title="Account">
-            <FooterLink to="/login">Citizen sign in</FooterLink>
-            <FooterLink to="/register">Create an account</FooterLink>
-            <FooterLink to="/login">Officer sign in</FooterLink>
+          <FooterColumn title={t('public.account')}>
+            <FooterLink to="/login">{t('public.citizenSignIn')}</FooterLink>
+            <FooterLink to="/register">{t('public.createAccount')}</FooterLink>
+            <FooterLink to="/login">{t('public.officerSignIn')}</FooterLink>
           </FooterColumn>
-          <FooterColumn title="Product">
-            <FooterLink to="/#features">Features</FooterLink>
-            <FooterLink to="/#how-it-works">How it works</FooterLink>
-            <FooterLink to="/#languages">Languages</FooterLink>
-            <FooterLink to="/#privacy">Privacy</FooterLink>
+          <FooterColumn title={t('public.product')}>
+            <FooterLink to="/#features">{t('public.features')}</FooterLink>
+            <FooterLink to="/#how-it-works">{t('public.howItWorks')}</FooterLink>
+            <FooterLink to="/#languages">{t('public.languages')}</FooterLink>
+            <FooterLink to="/#privacy">{t('public.privacy')}</FooterLink>
           </FooterColumn>
-          <FooterColumn title="About Namma Seva">
-            <p className="text-sm leading-relaxed text-ink-500">
-              Namma Seva brings benefits, documents, everyday services and civic complaints into one
-              citizen account.
-            </p>
-            <p className="mt-3 text-sm text-ink-500">
-              Your details are used only to personalise the services you use.
-            </p>
+          <FooterColumn title={t('public.about')}>
+            <p className="text-sm leading-relaxed text-ink-500">{t('public.aboutBody')}</p>
+            <p className="mt-3 text-sm text-ink-500">{t('public.aboutPrivacy')}</p>
           </FooterColumn>
         </div>
         <div className="border-t border-ink-900/10">
           <div className="container-page flex flex-col gap-2 py-5 text-xs text-ink-500 sm:flex-row sm:items-center sm:justify-between">
-            <p>© 2026 Namma Seva. Citizen Services Platform.</p>
+            <p>{t('public.copyright')}</p>
             <p>English · தமிழ்</p>
           </div>
         </div>

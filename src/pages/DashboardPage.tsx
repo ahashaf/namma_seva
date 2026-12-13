@@ -32,17 +32,18 @@ import { getRecommendationPlan } from '../services/schemes.service'
 import { DOCUMENT_META_MAP, HUB_DOCUMENTS } from '../mocks/documents'
 import { SAMPLE_LPG, SAMPLE_RATION } from '../mocks/services'
 import { daysUntil, formatDate, formatDateTime, relativeTime } from '../lib/utils'
+import { schemeText } from '../lib/schemeText'
 import { cn } from '../lib/utils'
 import { useVoiceDictation } from '../lib/speech'
 import type { DocumentType } from '../types'
 
 const quickAccess = [
-  { label: 'Government Benefits', to: '/app/schemes', icon: Landmark, tone: 'bg-forest-50 text-forest-800' },
-  { label: 'Digital Documents', to: '/app/documents', icon: Wallet, tone: 'bg-emeraldteal-50 text-emeraldteal-800' },
-  { label: 'Report Civic Issue', to: '/app/civic', icon: Megaphone, tone: 'bg-amber-50 text-amber-800' },
-  { label: 'Ration Services', to: '/app/services?tab=ration', icon: ShoppingBasket, tone: 'bg-emeraldteal-50 text-emeraldteal-800' },
-  { label: 'LPG Services', to: '/app/services?tab=lpg', icon: Flame, tone: 'bg-amber-50 text-amber-800' },
-  { label: 'My Activity', to: '/app/activity', icon: ListChecks, tone: 'bg-forest-50 text-forest-800' },
+  { labelKey: 'quickBenefits', to: '/app/schemes', icon: Landmark, tone: 'bg-forest-50 text-forest-800' },
+  { labelKey: 'quickDocuments', to: '/app/documents', icon: Wallet, tone: 'bg-emeraldteal-50 text-emeraldteal-800' },
+  { labelKey: 'quickCivic', to: '/app/civic', icon: Megaphone, tone: 'bg-amber-50 text-amber-800' },
+  { labelKey: 'quickRation', to: '/app/services?tab=ration', icon: ShoppingBasket, tone: 'bg-emeraldteal-50 text-emeraldteal-800' },
+  { labelKey: 'quickLpg', to: '/app/services?tab=lpg', icon: Flame, tone: 'bg-amber-50 text-amber-800' },
+  { labelKey: 'quickActivity', to: '/app/activity', icon: ListChecks, tone: 'bg-forest-50 text-forest-800' },
 ]
 
 export function DashboardPage() {
@@ -57,6 +58,7 @@ export function DashboardPage() {
   const savedSchemeIds = useAppStore((state) => state.savedSchemeIds)
   const language = useAppStore((state) => state.language)
   const linkedUtilities = useAppStore((state) => state.linkedUtilities)
+  const tamil = language === 'ta'
 
   const availableDocs = useMemo(
     () =>
@@ -110,7 +112,7 @@ export function DashboardPage() {
 
   const submitPrompt = () => {
     if (!prompt.trim()) {
-      toast.error('Ask a question first', { description: 'Type or use the microphone to start.' })
+      toast.error(t('dashboard.askFirst'), { description: t('dashboard.askFirstBody') })
       return
     }
     navigate('/app/assistant', { state: { prompt: prompt.trim() } })
@@ -123,7 +125,7 @@ export function DashboardPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <p className="eyebrow">Citizen dashboard</p>
+            <p className="eyebrow">{t('dashboard.citizenDashboard')}</p>
           </div>
           <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-ink-900 sm:text-[28px]">
             {greeting}
@@ -133,12 +135,12 @@ export function DashboardPage() {
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm">
             <Link to="/app/profile">
-              <UserRound /> {citizen.district || 'Set district'}, {citizen.state || 'India'}
+              <UserRound /> {citizen.district || t('dashboard.setDistrict')}, {citizen.state || t('dashboard.india')}
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm">
             <Link to="/app/notifications">
-              <Bell /> Alerts
+              <Bell /> {t('dashboard.alerts')}
             </Link>
           </Button>
         </div>
@@ -167,7 +169,7 @@ export function DashboardPage() {
                     ? 'bg-amber-600 text-white animate-pulse-soft'
                     : 'bg-forest-50 text-forest-800 hover:bg-forest-100',
                 )}
-                aria-label="Start voice input"
+                aria-label={t('dashboard.startVoice')}
                 aria-pressed={listening}
               >
                 <Mic className="h-4 w-4" />
@@ -179,7 +181,7 @@ export function DashboardPage() {
                   if (event.key === 'Enter') submitPrompt()
                 }}
                 placeholder={t('dashboard.askPlaceholder')}
-                aria-label="Ask the assistant"
+                aria-label={t('dashboard.askAssistantLabel')}
                 className="h-10 min-w-0 flex-1 bg-transparent px-2 text-sm text-ink-900 outline-none placeholder:text-ink-400"
               />
               <Button size="sm" onClick={submitPrompt} className="shrink-0">
@@ -188,9 +190,9 @@ export function DashboardPage() {
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {[
-                'What schemes am I eligible for?',
-                'Documents for PM Ujjwala',
-                'Track my complaint',
+                t('dashboard.suggestion1'),
+                t('dashboard.suggestion2'),
+                t('dashboard.suggestion3'),
               ].map((suggestion) => (
                 <button
                   key={suggestion}
@@ -205,15 +207,15 @@ export function DashboardPage() {
           </div>
           <div className="rounded-xl border border-white/10 bg-white/[0.06] p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-emeraldteal-300">
-              Next best action
+              {t('dashboard.nextBestAction')}
             </p>
             <p className="mt-2 text-sm font-semibold text-white">
-              {nextAction?.title ?? priorityActions[0]?.title ?? 'Add your community certificate'}
+              {nextAction?.title ?? priorityActions[0]?.title ?? t('dashboard.defaultNextTitle')}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-forest-100/75">
               {nextAction?.description ??
                 priorityActions[0]?.description ??
-                'One scheme needs this document before you can apply.'}
+                t('dashboard.defaultNextBody')}
             </p>
             <Button
               asChild
@@ -221,7 +223,7 @@ export function DashboardPage() {
               className="mt-3 w-full bg-white text-forest-800 hover:bg-forest-50"
             >
               <Link to={nextAction?.to ?? priorityActions[0]?.to ?? '/app/documents'}>
-                Do this now <ArrowRight />
+                {t('dashboard.doThisNow')} <ArrowRight />
               </Link>
             </Button>
           </div>
@@ -247,7 +249,7 @@ export function DashboardPage() {
               >
                 <div className="flex items-center justify-between">
                   <Badge variant={action.priority === 'high' ? 'warning' : 'outline'} className="capitalize">
-                    {action.priority}
+                    {t(`priority.${action.priority}`)}
                   </Badge>
                   <ChevronRight className="h-4 w-4 text-ink-400 transition group-hover:translate-x-0.5 group-hover:text-forest-700" />
                 </div>
@@ -266,7 +268,7 @@ export function DashboardPage() {
               <h2 id="schemes-for-you" className="text-base font-semibold text-ink-900">
                 {t('dashboard.eligibleSchemes')}
               </h2>
-              <p className="mt-0.5 text-xs text-ink-500">Preliminary eligibility checks only — not approval.</p>
+              <p className="mt-0.5 text-xs text-ink-500">{t('dashboard.preliminaryNote')}</p>
             </div>
             <Link to="/app/schemes" className="link-quiet text-xs font-semibold">
               {t('common.viewAll')}
@@ -283,6 +285,7 @@ export function DashboardPage() {
                 ))
               : topMatches.map(({ scheme, result }) => {
                   const missingDocs = scheme.requiredDocuments.filter((doc) => !availableDocs.includes(doc))
+                  const text = schemeText(scheme, tamil)
                   return (
                     <Card key={scheme.id} className="transition hover:border-forest-200 hover:shadow-lift">
                       <CardContent className="p-4">
@@ -293,28 +296,31 @@ export function DashboardPage() {
                                 to={`/app/schemes/${scheme.id}`}
                                 className="text-sm font-semibold text-ink-900 hover:text-forest-800"
                               >
-                                {scheme.name}
+                                {text.name}
                               </Link>
                               {savedSchemeIds.includes(scheme.id) ? (
-                                <Badge variant="muted">Saved</Badge>
+                                <Badge variant="muted">{t('dashboard.saved')}</Badge>
                               ) : null}
                             </div>
                             <p className="mt-0.5 text-xs text-ink-500">
-                              {scheme.benefitAmount} · {scheme.category === 'central' ? 'Central' : 'State'} scheme
+                              {scheme.benefitAmount} ·{' '}
+                              {t('dashboard.schemeLevel', {
+                                level: scheme.category === 'central' ? t('schemes.central') : t('schemes.state'),
+                              })}
                             </p>
                           </div>
                           <EligibilityBadge status={result.status} />
                         </div>
-                        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink-500">{scheme.summary}</p>
+                        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink-500">{text.summary}</p>
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                           <p className="text-[11px] text-ink-500">
                             {missingDocs.length
-                              ? `${missingDocs.length} document${missingDocs.length > 1 ? 's' : ''} to add`
-                              : 'All listed documents are ready'}
+                              ? t('dashboard.documentsToAdd', { count: missingDocs.length })
+                              : t('dashboard.allDocsReady')}
                           </p>
                           <Button asChild size="sm" variant="secondary">
                             <Link to={`/app/schemes/${scheme.id}`}>
-                              Review scheme <ArrowRight />
+                              {t('dashboard.reviewScheme')} <ArrowRight />
                             </Link>
                           </Button>
                         </div>
@@ -324,11 +330,11 @@ export function DashboardPage() {
                 })}
             {!loading && topMatches.length === 0 ? (
               <EmptyState
-                title="No matching schemes yet"
-                description="Add household details to get preliminary recommendations."
+                title={t('dashboard.noMatchingSchemes')}
+                description={t('dashboard.noMatchingBody')}
                 action={
                   <Button asChild size="sm">
-                    <Link to="/app/profile">Update profile</Link>
+                    <Link to="/app/profile">{t('dashboard.updateProfile')}</Link>
                   </Button>
                 }
               />
@@ -349,7 +355,7 @@ export function DashboardPage() {
             <Card>
               <CardContent className="space-y-3 p-4">
                 {pendingDocs.length === 0 ? (
-                  <p className="text-sm text-ink-500">All core documents are available in your wallet.</p>
+                  <p className="text-sm text-ink-500">{t('dashboard.allCoreDocs')}</p>
                 ) : (
                   pendingDocs.slice(0, 3).map((doc) => {
                     const record = documents.find((item) => item.type === doc.type)
@@ -360,7 +366,9 @@ export function DashboardPage() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="truncate text-sm font-medium text-ink-900">{doc.label}</p>
+                            <p className="truncate text-sm font-medium text-ink-900">
+                              {tamil ? doc.labelTa : doc.label}
+                            </p>
                             {record ? <DocumentStatusBadge status={record.status} /> : null}
                           </div>
                           <p className="mt-0.5 line-clamp-1 text-xs text-ink-500">{record?.note}</p>
@@ -370,7 +378,7 @@ export function DashboardPage() {
                   })
                 )}
                 <Button asChild variant="outline" size="sm" className="w-full">
-                  <Link to="/app/documents">Open Document Hub</Link>
+                  <Link to="/app/documents">{t('dashboard.openDocumentHub')}</Link>
                 </Button>
               </CardContent>
             </Card>
@@ -385,32 +393,38 @@ export function DashboardPage() {
                 {linkedUtilities.ration ? (
                   <ReminderRow
                     icon={ShoppingBasket}
-                    title="Ration collection"
+                    title={t('dashboard.rationCollection')}
                     detail={`${SAMPLE_RATION.distributionMonth} · ${SAMPLE_RATION.shop.name}`}
-                    meta={`${daysUntil(SAMPLE_RATION.reminderDate)} days left`}
+                    meta={t('dashboard.daysLeft', { count: daysUntil(SAMPLE_RATION.reminderDate) })}
                     to="/app/services?tab=ration"
                   />
                 ) : null}
                 {linkedUtilities.lpg ? (
                   <ReminderRow
                     icon={Flame}
-                    title="LPG refill estimate"
-                    detail={`Last refill ${formatDate(SAMPLE_LPG.lastRefill?.deliveredOn ?? '')} · ${SAMPLE_LPG.provider}`}
-                    meta={`${daysUntil(SAMPLE_LPG.estimatedNextRefill)} days left`}
+                    title={t('dashboard.lpgRefill')}
+                    detail={`${t('dashboard.lastRefill', {
+                      date: formatDate(SAMPLE_LPG.lastRefill?.deliveredOn ?? ''),
+                    })} · ${SAMPLE_LPG.provider}`}
+                    meta={t('dashboard.daysLeft', {
+                      count: daysUntil(SAMPLE_LPG.estimatedNextRefill),
+                    })}
                     to="/app/services?tab=lpg"
                   />
                 ) : null}
                 <ReminderRow
                   icon={CalendarClock}
-                  title="Income certificate"
+                  title={t('dashboard.incomeCertificate')}
                   detail={
                     documents.find((doc) => doc.type === 'income-certificate')?.expiresOn
-                      ? `Valid until ${formatDate(
-                          documents.find((doc) => doc.type === 'income-certificate')!.expiresOn!,
-                        )}`
-                      : 'Check validity in the Document Hub'
+                      ? t('dashboard.validUntil', {
+                          date: formatDate(
+                            documents.find((doc) => doc.type === 'income-certificate')!.expiresOn!,
+                          ),
+                        })
+                      : t('dashboard.checkValidity')
                   }
-                  meta="Saved record"
+                  meta={t('dashboard.savedRecord')}
                   to="/app/documents"
                 />
               </CardContent>
@@ -436,11 +450,11 @@ export function DashboardPage() {
                 <EmptyState
                   className="border-0 bg-transparent py-6"
                   icon={Megaphone}
-                  title="No active complaints"
-                  description="Report a civic issue such as garbage, a pothole, a streetlight or a water leak."
+                  title={t('dashboard.noActiveComplaints')}
+                  description={t('dashboard.noActiveBody')}
                   action={
                     <Button asChild size="sm">
-                      <Link to="/app/civic">Report an issue</Link>
+                      <Link to="/app/civic">{t('dashboard.reportIssue')}</Link>
                     </Button>
                   }
                 />
@@ -487,14 +501,14 @@ export function DashboardPage() {
                   </li>
                 ))}
                 {recentActivity.length === 0 ? (
-                  <li className="text-sm text-ink-500">Activity will appear after you submit a request.</li>
+                  <li className="text-sm text-ink-500">{t('dashboard.activityEmpty')}</li>
                 ) : null}
               </ol>
               <Link
                 to="/app/activity"
                 className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-forest-800 hover:underline"
               >
-                Open action centre <ArrowRight className="h-3 w-3" />
+                {t('dashboard.openActionCentre')} <ArrowRight className="h-3 w-3" />
               </Link>
             </CardContent>
           </Card>
@@ -510,7 +524,7 @@ export function DashboardPage() {
             const Icon = item.icon
             return (
               <Link
-                key={item.label}
+                key={item.labelKey}
                 to={item.to}
                 className="group flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-ink-900/10 bg-white p-4 transition hover:border-forest-200 hover:shadow-soft"
               >
@@ -518,7 +532,7 @@ export function DashboardPage() {
                   <Icon className="h-4.5 w-4.5" />
                 </span>
                 <span className="mt-3 text-xs font-semibold leading-snug text-ink-900 group-hover:text-forest-800">
-                  {item.label}
+                  {t(`dashboard.${item.labelKey}`)}
                 </span>
               </Link>
             )
@@ -527,9 +541,11 @@ export function DashboardPage() {
       </section>
 
       <div className="text-xs text-ink-500">
-        Profile last updated · {formatDate(new Date().toISOString())} ·{' '}
-        {citizen.documents.length} document types marked available. Pending document types:{' '}
-        {(Object.keys(DOCUMENT_META_MAP) as DocumentType[]).length - citizen.documents.length}.
+        {t('dashboard.profileUpdated')} · {formatDate(new Date().toISOString())} ·{' '}
+        {t('dashboard.docTypesAvailable', { count: citizen.documents.length })}{' '}
+        {t('dashboard.pendingTypes', {
+          count: (Object.keys(DOCUMENT_META_MAP) as DocumentType[]).length - citizen.documents.length,
+        })}
       </div>
     </div>
   )

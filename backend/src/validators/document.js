@@ -68,6 +68,26 @@ export function validateDocumentUpload(body) {
   }
 }
 
+/** PATCH /api/applications/:id/review */
+export function validateApplicationReview(body) {
+  requireBody(body)
+  const c = createCollector()
+  const status = readEnum(c, body, 'status', ['approved', 'rejected'], { label: 'Review status' })
+  let note = ''
+  if (body.note !== undefined && body.note !== null) {
+    if (typeof body.note !== 'string' || body.note.length > 240) {
+      c.add('note', 'Note must be 240 characters or fewer.')
+    } else {
+      note = body.note.trim()
+    }
+  }
+  if (status === 'rejected' && !note) {
+    c.add('note', 'Add a short reason when an application is rejected.')
+  }
+  c.throwIfInvalid()
+  return { status, note }
+}
+
 /** PATCH /api/documents/:id/status */
 export function validateDocumentStatus(body) {
   requireBody(body)

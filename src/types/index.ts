@@ -46,6 +46,8 @@ export type DocumentType =
   | 'voter-id'
   | 'bank-passbook'
   | 'land-records'
+  | 'photo'
+  | 'age-proof'
 
 export type DocumentStatus = 'verified' | 'available' | 'missing' | 'expired'
 
@@ -65,6 +67,52 @@ export interface DocumentRecord {
   issuedOn?: string
   expiresOn?: string
   note?: string
+  /** Scheme and application this file was uploaded for. */
+  schemeId?: string
+  applicationId?: string
+}
+
+/* Scheme-wise document checklist and application */
+export type ApplicationDocumentState = 'missing' | 'under_review' | 'verified' | 'rejected'
+export type ApplicationReadiness = 'pending' | 'completed' | 'verified'
+export type ApplicationStatus =
+  | 'draft'
+  | 'submitted'
+  | 'under_review'
+  | 'approved'
+  | 'rejected'
+
+export interface SchemeDocumentRequirement {
+  type: DocumentType
+  label: string
+  labelTa: string
+  description: string
+  descriptionTa: string
+  instructions: string
+  instructionsTa: string
+  mandatory: boolean
+  state: ApplicationDocumentState
+  document: {
+    id: string
+    fileName: string
+    uploadedAt: string
+    status: 'pending_review' | 'verified' | 'rejected'
+    note?: string
+  } | null
+}
+
+export interface SchemeApplication {
+  id: string
+  schemeId: string
+  schemeName: string
+  schemeNameTa: string
+  status: ApplicationStatus
+  submittedAt?: string | null
+  readiness: ApplicationReadiness
+  canSubmit: boolean
+  pending: DocumentType[]
+  rejected: DocumentType[]
+  requirements: SchemeDocumentRequirement[]
 }
 
 export interface DocumentMeta {

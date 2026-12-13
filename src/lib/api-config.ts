@@ -74,6 +74,10 @@ export const API_ROUTES = {
   eligibilityCheck: `${API_BASE_URL}/eligibility/check`,
   documentReadiness: `${API_BASE_URL}/documents/readiness`,
   documentStatus: (id: string) => `${API_BASE_URL}/documents/${id}/status`,
+  application: (schemeId: string) => `${API_BASE_URL}/applications/${schemeId}`,
+  applicationDocuments: (schemeId: string) => `${API_BASE_URL}/applications/${schemeId}/documents`,
+  applicationSubmit: (schemeId: string) => `${API_BASE_URL}/applications/${schemeId}/submit`,
+  officerDocuments: `${API_BASE_URL}/officer/documents`,
   civicAnalyze: `${API_BASE_URL}/civic/analyze`,
   actions: `${API_BASE_URL}/actions`,
 } as const

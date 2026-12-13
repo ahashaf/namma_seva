@@ -74,6 +74,22 @@ export const DOCUMENT_META: DocumentMeta[] = [
     description: 'Proof of land ownership for farmer schemes.',
     inHub: false,
   },
+  {
+    type: 'photo',
+    label: 'Passport-size Photograph',
+    labelTa: 'பாஸ்போர்ட் அளவு புகைப்படம்',
+    shortLabel: 'Photograph',
+    description: 'A recent photograph of the applicant.',
+    inHub: false,
+  },
+  {
+    type: 'age-proof',
+    label: 'Age Proof',
+    labelTa: 'வயது சான்று',
+    shortLabel: 'Age proof',
+    description: 'Shows your date of birth for age-based schemes.',
+    inHub: false,
+  },
 ]
 
 export const DOCUMENT_META_MAP: Record<DocumentType, DocumentMeta> = DOCUMENT_META.reduce(
