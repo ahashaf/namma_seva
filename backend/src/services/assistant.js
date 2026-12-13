@@ -8,9 +8,19 @@ import {
 } from './catalogue.js'
 import { DOCUMENT_LABELS } from './eligibility.js'
 import { ASSISTANT_SYSTEM_INSTRUCTIONS } from './recommendations.js'
+import {
+  classifyQuery,
+  declaredOccupation,
+  detectIntent,
+  detectMessageLanguage,
+  DOMAIN_LABELS,
+} from './query.js'
 import { parseAiJson, redactSensitive, safeText, validateSchemeIds } from '../utils/aiText.js'
 
+export { detectIntent }
+
 const LANGUAGES = ['en', 'ta', 'tanglish']
+const TAMIL_SCRIPT = /[\u0B80-\u0BFF]/
 
 const STATUS_COPY = {
   eligible: { en: 'Potentially eligible', ta: 'சாத்தியமான தகுதி' },
@@ -36,24 +46,48 @@ const DEFAULT_SUGGESTIONS = {
   ],
 }
 
+const VAGUE_QUESTION = {
+  en: 'To narrow this down, which group are you in: farmer, student, senior citizen, or a household looking for health, housing or cooking gas support?',
+  ta: 'இதைத் தெளிவாக்க, நீங்கள் எந்தப் பிரிவு? விவசாயி, மாணவர், முதியவர், அல்லது மருத்துவம், வீடு, சமையல் எரிவாயு உதவி தேவைப்படும் குடும்பமா?',
+  tanglish:
+    'Idhai clear panna, neenga endha group? Vivasayi, student, senior citizen, illa health, veedu, gas help thevaippadum family-a?',
+}
+
+/** Question intents that show scheme cards. */
+const WELFARE_INTENTS = new Set([
+  'eligibility',
+  'general',
+  'scheme',
+  'agriculture',
+  'scholarship',
+  'pension',
+  'health',
+  'housing',
+  'energy',
+  'employment',
+  'welfare',
+])
+
+function copy(language, en, ta, tanglish) {
+  if (language === 'ta') return ta
+  if (language === 'tanglish') return tanglish ?? en
+  return en
+}
+
+function domainLabel(domain, language) {
+  const entry = DOMAIN_LABELS[domain]
+  if (!entry) return String(domain ?? '').toLowerCase()
+  return entry[language === 'ta' ? 'ta' : language === 'tanglish' ? 'tanglish' : 'en']
+}
+
 export function chooseLanguage(requested, profileLanguage, message) {
-  if (/[\u0B80-\u0BFF]/.test(message ?? '')) return 'ta'
+  // A clear language in the question wins over the stored preference, so a
+  // Tanglish or Tamil question is answered in the same language.
+  const detected = detectMessageLanguage(message)
+  if (detected) return detected
   if (LANGUAGES.includes(requested)) return requested
   if (LANGUAGES.includes(profileLanguage)) return profileLanguage
   return 'en'
-}
-
-export function detectIntent(message) {
-  const text = (message ?? '').toLowerCase()
-  if (/(track|status|nilaimai|புகார் நிலை)/.test(text) && !/(report|பதிவு)/.test(text)) return 'track'
-  if (/(document|certificate|aavanam|ஆவணம்|சான்றிதழ்|சான்று)/.test(text)) return 'documents'
-  if (/(scheme|benefit|eligib|entitlement|thittam|udhavi|venum|திட்டம்|தகுதி|உதவி)/.test(text))
-    return 'eligibility'
-  if (/(garbage|waste|kuppai|குப்பை|pothole|streetlight|water leak|complaint|புகார்)/.test(text))
-    return 'civic'
-  if (/(lpg|gas|cylinder|எரிவாயு|சிலிண்டர்)/.test(text)) return 'lpg'
-  if (/(ration|rice|arisi|ரேஷன்|அரிசி|குடும்ப அட்டை)/.test(text)) return 'ration'
-  return 'general'
 }
 
 function schemeCard(item, language, explanation) {
@@ -134,7 +168,94 @@ function countLine(shortlist, language) {
   } look potentially eligible and ${moreInfo} need more information. This is a preliminary check, not government approval.`
 }
 
-function fallbackAnswer({ shortlist, intent, language, grievances, citizen }) {
+/** True when the profile holds at least one fact the rules can use. */
+function hasUsefulFacts(citizen) {
+  const household = citizen?.household ?? {}
+  return Boolean(
+    Number(citizen?.age) ||
+      household.incomeRange ||
+      household.occupation ||
+      Number(household.householdSize),
+  )
+}
+
+/** Every scheme in the detected domain failed the verified rules. */
+function noMatchLine(shortlist, query, language) {
+  const domain = domainLabel(query?.domains?.[0] ?? 'Welfare', language)
+  const top = shortlist[0]
+  const reason = top?.result?.unmet?.[0] ?? top?.result?.missingInfo?.[0] ?? ''
+  const count = shortlist.length
+  return copy(
+    language,
+    `The catalogue has ${count} ${domain} scheme${
+      count === 1 ? '' : 's'
+    }, but your stored profile does not meet ${
+      reason ? `this criterion: ${reason}` : 'the listed criteria'
+    }. This is a preliminary check, not an approval.`,
+    `பட்டியலில் ${count} ${domain} திட்டம் உள்ளது, ஆனால் சேமிக்கப்பட்ட சுயவிவரம் ${
+      reason ? `"${reason}" நிபந்தனையை` : 'நிபந்தனைகளை'
+    } பூர்த்தி செய்யவில்லை. இது அரசு ஒப்புதல் அல்ல.`,
+    `Catalogue-la ${count} ${domain} scheme irukku, aana ungal profile-la ${
+      reason ? `"${reason}" condition` : 'conditions'
+    } match aagala. Idhu government approval illa.`,
+  )
+}
+
+/** The detected domain has no scheme in the catalogue. Do not pad with others. */
+function noCatalogueLine(domains, language) {
+  const labels = domains.map((domain) => domainLabel(domain, language)).join(', ')
+  return copy(
+    language,
+    `The scheme catalogue has no ${labels} schemes yet, so I will not show unrelated schemes. Ask me about farming, pensions, health, education, housing or cooking gas support.`,
+    `திட்டப் பட்டியலில் ${labels} தொடர்பான திட்டங்கள் இன்னும் இல்லை, எனவே தொடர்பில்லாத திட்டங்களைக் காட்ட மாட்டேன். விவசாயம், ஓய்வூதியம், மருத்துவம், கல்வி, வீடு அல்லது எரிவாயு உதவி பற்றி கேளுங்கள்.`,
+    `Catalogue-la ${labels} scheme innum illa, so related illatha schemes-a naan kaatta maaten. Vivasayam, pension, health, kalvi, veedu illa gas help pathi kelunga.`,
+  )
+}
+
+function insufficientLine(language) {
+  return copy(
+    language,
+    'There is not enough profile information to run the eligibility checks yet. Add your age, income and occupation on the profile page.',
+    'தகுதியைச் சரிபார்க்க போதுமான சுயவிவரத் தகவல் இல்லை. சுயவிவரப் பக்கத்தில் வயது, வருமானம், தொழில் ஆகியவற்றைச் சேர்க்கவும்.',
+    'Eligibility check panna profile-la podhumana details illa. Profile page-la age, income, occupation add pannunga.',
+  )
+}
+
+/**
+ * One short question when the answer depends on missing information. This is
+ * text only: the eligibility status is still decided by the verified rules.
+ */
+function clarificationFor({ message, query, profile, shortlist, language }) {
+  if (!query?.welfare) return ''
+
+  const occupation = profile?.household?.occupation ?? ''
+  const declared = declaredOccupation(message)
+  if (declared && occupation && declared !== occupation) {
+    return copy(
+      language,
+      `Your profile lists your occupation as ${occupation}. Update it to ${declared} on the profile page and ask again so the ${declared} rules can run.`,
+      `உங்கள் சுயவிவரத்தில் தொழில் "${occupation}" என்று உள்ளது. சுயவிவரப் பக்கத்தில் அதை "${declared}" என்று மாற்றி மீண்டும் கேளுங்கள்.`,
+      `Ungal profile-la occupation "${occupation}" nu irukku. Profile page-la adha "${declared}" nu maathi thirumba kelunga.`,
+    )
+  }
+
+  if (query.vague) return VAGUE_QUESTION[language] ?? VAGUE_QUESTION.en
+
+  const missing = shortlist.flatMap((item) => item.result.missingInfo).filter(Boolean)[0]
+  const noPositive = shortlist.every((item) => item.result.status !== 'eligible')
+  if (missing && noPositive) {
+    const field = String(missing).split(' — ')[0].toLowerCase()
+    return copy(
+      language,
+      `Add your ${field} on the profile page so the eligibility check is complete.`,
+      `தகுதிச் சரிபார்ப்பு முழுமையாக, சுயவிவரப் பக்கத்தில் உங்கள் ${field} விவரத்தைச் சேர்க்கவும்.`,
+      `Eligibility check complete aaga, profile page-la ungal ${field} details add pannunga.`,
+    )
+  }
+  return ''
+}
+
+function fallbackAnswer({ shortlist, intent, language, grievances, citizen, query, message }) {
   const ta = language === 'ta'
   const cards = []
   let reply = ''
@@ -164,15 +285,25 @@ function fallbackAnswer({ shortlist, intent, language, grievances, citizen }) {
         : missing.length
           ? `${top.scheme.name} needs ${missing.length} more document${missing.length > 1 ? 's' : ''}. You can add them in the Document Hub.`
           : `You have all the documents listed for ${top.scheme.name}.`
-  } else if (shortlist.length) {
-    const best = shortlist.slice(0, 3)
-    cards.push(...best.map((item) => schemeCard(item, language)))
-    reply = countLine(shortlist, language)
+  } else if (shortlist.length && !(query?.vague && !hasUsefulFacts(citizen))) {
+    cards.push(...shortlist.slice(0, 3).map((item) => schemeCard(item, language)))
+    const eligible = shortlist.filter((item) => item.result.status === 'eligible').length
+    const moreInfo = shortlist.filter((item) => item.result.status === 'more-info').length
+    reply = !eligible && !moreInfo ? noMatchLine(shortlist, query, language) : countLine(shortlist, language)
+  } else if (query?.domains?.length) {
+    reply = noCatalogueLine(query.domains, language)
   } else {
-    reply = ta
-      ? 'உங்கள் சுயவிவரத்தில் தகுதியைச் சரிபார்க்க போதுமான தகவல் இல்லை. சுயவிவரப் பக்கத்தில் விவரங்களைச் சேர்க்கவும்.'
-      : 'There is not enough profile information to run the eligibility checks yet. Add your details on the profile page.'
+    reply = insufficientLine(language)
   }
+
+  const clarification = intent === 'track' ? '' : clarificationFor({
+    message,
+    query,
+    profile: citizen,
+    shortlist,
+    language,
+  })
+  if (clarification && !reply.includes(clarification)) reply = `${reply}\n\n${clarification}`
 
   return {
     id: `msg-${Date.now()}`,
@@ -188,16 +319,27 @@ function fallbackAnswer({ shortlist, intent, language, grievances, citizen }) {
 function cardsFor(intent, ranked, language, grievances, explanations) {
   if (intent === 'track') return grievances.slice(0, 2).map((item) => grievanceCard(item, language))
   if (intent === 'documents' && ranked.length) return [checklistCard(ranked[0], language)]
-  if (['eligibility', 'general'].includes(intent) || intent === 'scheme') {
+  if (WELFARE_INTENTS.has(intent)) {
     return ranked.slice(0, 3).map((item) => schemeCard(item, language, explanations[item.scheme.id]))
   }
   return []
+}
+
+/** The one place a fallback reason is written down, for server logs. */
+function logFallback(reason, message, error) {
+  const question = String(message ?? '').slice(0, 80).replace(/\s+/g, ' ')
+  const detail = error?.code ? ` code=${error.code}` : ''
+  console.warn(`[assistant] fallback reason=${reason}${detail} question="${question}"`)
 }
 
 /**
  * AI answer with a deterministic fallback. The reply is returned as text and is
  * rendered as Markdown on the client; scheme cards are always built from the
  * database records and the verified rule results, never from model output.
+ *
+ * The question decides the scheme domain: a farming question is shortlisted
+ * from farming schemes only. A domain with no catalogue entry gets an honest
+ * "no schemes yet" answer, never unrelated schemes.
  */
 export async function askAssistant({ citizen, message, language, documentTypes, grievances = [] }) {
   const catalogue = await listSchemes()
@@ -208,14 +350,31 @@ export async function askAssistant({ citizen, message, language, documentTypes, 
     ...plain,
     documents: documentTypes?.length ? documentTypes : plain.documents ?? [],
   }
+  const query = classifyQuery(message)
   const assessed = assessCatalogue(catalogue, profile)
-  const shortlist = shortlistSchemes(assessed)
+  const shortlist = shortlistSchemes(assessed, { domains: query.domains })
   const answerLanguage = chooseLanguage(language, profile.language, message)
-  const intent = detectIntent(message)
 
-  if (!isAiConfigured() || !shortlist.length) {
-    return fallbackAnswer({ shortlist, intent, language: answerLanguage, grievances, citizen: profile })
+  const respond = (reason, error) => {
+    logFallback(reason, message, error)
+    return fallbackAnswer({
+      shortlist,
+      intent: query.intent,
+      language: answerLanguage,
+      grievances,
+      citizen: profile,
+      query,
+      message,
+    })
   }
+
+  if (!isAiConfigured()) return respond('disabled')
+
+  // A vague benefit question still gets a model answer built from the profile.
+  // A domain question with no matching schemes does not: the catalogue gap is
+  // explained instead of sending an empty list to the model.
+  const vagueWelfare = query.welfare && query.domains.length === 0
+  if (!shortlist.length && !vagueWelfare) return respond('empty-shortlist')
 
   let payload = null
   try {
@@ -223,6 +382,8 @@ export async function askAssistant({ citizen, message, language, documentTypes, 
       instructions: ASSISTANT_SYSTEM_INSTRUCTIONS,
       input: JSON.stringify({
         preferredLanguage: answerLanguage,
+        detectedDomains: query.domains,
+        questionType: query.intent,
         citizenProfile: toAiProfile(profile),
         availableDocuments: profile.documents,
         schemes: shortlist.map(toAiScheme),
@@ -237,13 +398,19 @@ export async function askAssistant({ citizen, message, language, documentTypes, 
     })
     payload = parseAiJson(output)
   } catch (error) {
-    console.warn(`[assistant] ${error.message}`)
+    const reason =
+      error?.code === 'timeout' ? 'timeout' : error?.code === 'disabled' ? 'disabled' : 'network'
+    return respond(reason, error)
   }
 
-  const reply = safeText(payload?.reply, 4000)
-  if (!payload || !reply) {
-    return fallbackAnswer({ shortlist, intent, language: answerLanguage, grievances, citizen: profile })
-  }
+  if (!payload) return respond('invalid-json')
+  const reply = safeText(payload.reply, 4000)
+  if (!reply) return respond('missing-reply')
+
+  // A Tamil question must get a Tamil answer; anything else is a fallback, not
+  // a reply in the wrong script.
+  const detectedLanguage = detectMessageLanguage(message)
+  if (answerLanguage === 'ta' && !TAMIL_SCRIPT.test(reply)) return respond('language-mismatch')
 
   const allowedIds = shortlist.map((item) => item.scheme.id)
   const rankedIds = validateSchemeIds(payload.rankedSchemeIds, allowedIds)
@@ -252,8 +419,15 @@ export async function askAssistant({ citizen, message, language, documentTypes, 
     : shortlist
   const explanations =
     payload.explanations && typeof payload.explanations === 'object' ? payload.explanations : {}
-  const aiLanguage = LANGUAGES.includes(payload.language) ? payload.language : answerLanguage
-  const aiIntent = /^[a-z-]{2,40}$/.test(String(payload.intent ?? '')) ? payload.intent : intent
+  const aiLanguage = detectedLanguage ?? (LANGUAGES.includes(payload.language) ? payload.language : answerLanguage)
+  const payloadIntent = /^[a-z-]{2,40}$/.test(String(payload.intent ?? '')) ? payload.intent : ''
+  // The local intent decides the cards when a domain is known, so a stray model
+  // label cannot replace farming cards with health cards.
+  const aiIntent = query.domains.length
+    ? query.intent
+    : payloadIntent && (WELFARE_INTENTS.has(payloadIntent) || ['track', 'documents', 'civic'].includes(payloadIntent))
+      ? payloadIntent
+      : query.intent
 
   return {
     id: `msg-${Date.now()}`,

@@ -85,13 +85,22 @@ export function assessCatalogue(schemes, citizen) {
 /**
  * Schemes worth sending to the AI: eligible and nearly-eligible first. If none
  * qualify, a few "not met" entries are kept so the model can explain why.
+ *
+ * `domains` is a hard filter set by the question ("I am a farmer"): a farming
+ * question must never be answered with health or education schemes. When no
+ * scheme matches, an empty list is returned on purpose so the caller can say
+ * that the catalogue has nothing for that category instead of padding it.
  */
-export function shortlistSchemes(assessed, limit = 8) {
+export function shortlistSchemes(assessed, options = {}) {
+  const { domains = [], limit = 8 } = typeof options === 'number' ? { limit: options } : options
   const sorted = [...assessed].sort((a, b) => {
     const byStatus = STATUS_WEIGHT[a.result.status] - STATUS_WEIGHT[b.result.status]
     if (byStatus !== 0) return byStatus
     return a.scheme.name.localeCompare(b.scheme.name)
   })
+  if (domains.length) {
+    return sorted.filter((item) => domains.includes(item.scheme.domain)).slice(0, limit)
+  }
   const relevant = sorted.filter((item) => item.result.status !== 'not-met')
   return (relevant.length ? relevant : sorted).slice(0, limit)
 }

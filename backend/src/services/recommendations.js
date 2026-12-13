@@ -130,9 +130,14 @@ export async function getRecommendationPlan(input) {
           : {}
         nextAction = aiNextAction(payload.nextAction, allowedIds) ?? nextAction
         source = 'ai'
+      } else {
+        console.warn(
+          `[recommendations] fallback reason=${payload ? 'empty-shortlist' : 'invalid-json'}`,
+        )
       }
     } catch (error) {
-      console.warn(`[recommendations] ${error.message}`)
+      const reason = error?.code === 'timeout' ? 'timeout' : error?.code === 'disabled' ? 'disabled' : 'network'
+      console.warn(`[recommendations] fallback reason=${reason} ${error.message}`)
     }
   }
 
@@ -169,6 +174,9 @@ Rules:
 - Use ONLY the schemes, documents and grievances in the input. Never invent schemes, eligibility requirements, benefit amounts, official URLs or grievance statuses.
 - The eligibility status in the input comes from verified rules. Explain it; never override it.
 - If the input does not contain the answer, say so plainly and suggest the relevant app page.
+- The detectedDomains field lists the welfare areas the question is about. Use only schemes from those areas and never offer a scheme from another area.
+- If the schemes list is empty, say the scheme catalogue has no matching scheme. Do not name any scheme.
+- If the question is vague, ask one short clarifying question instead of guessing.
 - Reply in the same language and script the citizen used: English, Tamil (Tamil script) or Tanglish (Roman letters).
 - Do not ask for or repeat Aadhaar numbers, phone numbers, passwords or document contents.
 - Keep the reply under 120 words. Use short paragraphs or a hyphen list. No HTML and no URLs.

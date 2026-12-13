@@ -185,6 +185,8 @@ The phone number is normalised to the 10-digit string `"9876543210"` and stored 
 * Prompts contain the signed-in citizen's own profile (age, gender, state, district, household ranges, document **types**) and shortlisted catalogue entries only. Names, phones, email, passwords, document contents and Aadhaar numbers never leave the server, and Aadhaar-like or phone-like groups in the question are redacted.
 * Model output is parsed as JSON, length-limited, stripped of URLs and reduced to text. Scheme ids are checked against the catalogue; eligibility statuses and card links always come from stored data and verified rules.
 * Any failure — disabled, no URL, timeout, network error, malformed answer — returns the deterministic rule-based answer instead. The frontend adds a second fallback to its bundled engine if the API itself is unreachable.
+* Each fallback writes its exact reason to the server log: `disabled`, `empty-shortlist`, `network`, `timeout`, `invalid-json`, `missing-reply` or `language-mismatch`.
+* `src/services/query.js` maps English, Tamil and Tanglish words to scheme domains (agriculture, education, pension, health, housing, cooking gas, employment). A domain question is shortlisted from that domain only; when the catalogue has nothing for it, the reply says so and shows no unrelated scheme. A vague benefit question is still sent to the model with the profile shortlist.
 * AI routes are session-protected and limited by `AI_RATE_LIMIT_MAX` per IP per 15 minutes. Dashboard plans are cached for 3 minutes per citizen.
 
 ### Seeding a fresh database
@@ -238,7 +240,7 @@ cd backend
 npm test
 ```
 
-Runs 51 dependency-free tests: phone normalisation, password hashing, token signing/expiry/tamper rejection, OTP hashing, auth validation, citizen/complaint/service-request validation including injection attempts, officer statistics, the AI text guards, the rule-based recommendation fallback, and the full inference path against a local stub (contract, scheme-id validation, PII removal). They do not need MongoDB or network access.
+Runs 87 dependency-free tests: phone normalisation, password hashing, token signing/expiry/tamper rejection, OTP hashing, auth validation, citizen/complaint/service-request validation including injection attempts, officer statistics, the AI text guards, the rule-based recommendation fallback, multilingual query and domain detection (English, Tamil, Tanglish), domain-only shortlists and clarification questions, every fallback reason against a local stub, and the full inference path (contract, scheme-id validation, PII removal). They do not need MongoDB or network access.
 
 The authorisation rules were also exercised end-to-end against an in-memory MongoDB during development (register, login, OTP, RBAC, PII masking, logout revocation). That harness needs the optional `mongodb-memory-server` package and is not part of `npm test`.
 
