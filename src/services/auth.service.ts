@@ -5,7 +5,6 @@ import {
   type AuthSession,
   type AuthUser,
   type LoginCredentials,
-  type OtpChallenge,
   type RegisterInput,
 } from '../auth/types'
 import { normalizeIdentifier, normalizePhone, validateEmail, validatePassword, validatePhone } from '../auth/validation'
@@ -27,8 +26,6 @@ import { ApiError, apiRequest } from '../lib/http'
  *   POST /auth/login         email/phone + password
  *   POST /auth/logout        revoke the token (server-side version bump)
  *   GET  /auth/me            restore the session
- *   POST /auth/otp/request   create an OTP challenge for a phone number
- *   POST /auth/otp/verify    exchange the OTP for a session
  */
 
 interface StoredAccount extends AuthUser {
@@ -46,7 +43,6 @@ interface ApiSession {
     designation?: string
     citizenId?: string | null
     isSample?: boolean
-    phoneVerified?: boolean
   }
   token: string
   expiresAt: string
@@ -78,18 +74,6 @@ const SAMPLE_ACCOUNTS: ReadonlyArray<StoredAccount & { password: string }> = [
     passwordHash: '',
   },
 ]
-
-export const SAMPLE_CREDENTIALS = SAMPLE_ACCOUNTS.map((account) => ({
-  role: account.role,
-  label: account.role === 'officer' ? 'Municipal officer' : 'Citizen',
-  identifier: account.email,
-  phone: account.phone,
-  password: account.password,
-  name: account.name,
-}))
-
-/** OTP sign-in needs a server that can verify the code. */
-export const OTP_SUPPORTED = IS_LIVE_API
 
 function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -169,7 +153,6 @@ function fromApiSession(payload: ApiSession): AuthSession {
     designation: payload.user.designation,
     isSample: Boolean(payload.user.isSample),
     citizenId: payload.user.citizenId ?? null,
-    phoneVerified: Boolean(payload.user.phoneVerified),
   }
   return { user, token: payload.token, issuedAt: new Date().toISOString(), expiresAt: payload.expiresAt }
 }
@@ -251,7 +234,6 @@ export const authService = {
           password: input.password,
           role: input.role,
           officerCode: input.officerCode,
-          phoneVerificationToken: input.phoneVerificationToken,
         },
       })
       const session = fromApiSession(payload)
@@ -277,81 +259,6 @@ export const authService = {
       window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY)
     } catch {
       // Nothing to clear when storage is unavailable.
-    }
-  },
-
-  /**
-   * Phone OTP sign-in. Works in live mode, where the API creates the challenge
-   * and checks the code. Local mode has no server to send or check a code.
-   */
-  async requestOTP(phone: string): Promise<OtpChallenge> {
-    if (!phone.trim()) throw new AuthError('validation', 'Enter your mobile number.')
-    if (!OTP_SUPPORTED) {
-      throw new AuthError(
-        'otp-not-configured',
-        'Phone OTP sign-in needs the Namma Seva API. Start the backend and set VITE_API_MODE=live.',
-      )
-    }
-    try {
-      return await apiRequest<OtpChallenge>(API_ROUTES.otpRequest, {
-        method: 'POST',
-        body: { phone },
-      })
-    } catch (error) {
-      throw toAuthError(error)
-    }
-  },
-
-  /**
-   * Registration/profile phone verification. Creates a code for a number that
-   * may not have an account yet. The response says whether an SMS was actually
-   * sent (`smsDelivered`), so the screen never claims a false delivery.
-   */
-  async requestPhoneVerification(phone: string): Promise<OtpChallenge> {
-    if (!phone.trim()) throw new AuthError('validation', 'Enter your mobile number.')
-    if (!OTP_SUPPORTED) {
-      throw new AuthError('otp-not-configured', 'Mobile verification needs the Namma Seva API.')
-    }
-    try {
-      return await apiRequest<OtpChallenge>(API_ROUTES.phoneOtpRequest, {
-        method: 'POST',
-        body: { phone },
-      })
-    } catch (error) {
-      throw toAuthError(error)
-    }
-  },
-
-  /** Checks the code and returns the short-lived registration proof. */
-  async verifyPhoneVerification(input: {
-    challengeId: string
-    code: string
-  }): Promise<{ phone: string; verified: boolean; phoneVerificationToken: string }> {
-    if (!OTP_SUPPORTED) {
-      throw new AuthError('otp-not-configured', 'Mobile verification is not available in local mode.')
-    }
-    try {
-      return await apiRequest(API_ROUTES.phoneOtpVerify, { method: 'POST', body: input })
-    } catch (error) {
-      throw toAuthError(error)
-    }
-  },
-
-  /** Verifies the OTP and returns a signed-in session. */
-  async verifyOTP(input: { challengeId: string; code: string }): Promise<AuthSession> {
-    if (!OTP_SUPPORTED) {
-      throw new AuthError('otp-not-configured', 'Phone OTP sign-in is not available in local mode.')
-    }
-    try {
-      const payload = await apiRequest<ApiSession>(API_ROUTES.otpVerify, {
-        method: 'POST',
-        body: input,
-      })
-      const session = fromApiSession(payload)
-      persistSession(session)
-      return session
-    } catch (error) {
-      throw toAuthError(error)
     }
   },
 }

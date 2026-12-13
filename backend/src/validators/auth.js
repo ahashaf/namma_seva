@@ -2,7 +2,6 @@ import { normalizeIndianMobile } from '../utils/phone.js'
 import { createCollector, readEnum, readText, requireBody } from './helpers.js'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i
-const OBJECT_ID = /^[a-f0-9]{24}$/i
 
 const readEmail = (c, body) => {
   const value = readText(c, body, 'email', { label: 'Email address', max: 120 })
@@ -52,11 +51,6 @@ export function validateRegister(body) {
       max: 100,
       required: false,
     }),
-    phoneVerificationToken: readText(c, body, 'phoneVerificationToken', {
-      label: 'Mobile verification proof',
-      max: 400,
-      required: false,
-    }),
   }
 
   c.throwIfInvalid()
@@ -82,32 +76,4 @@ export function validateLogin(body) {
   const input = { identifier, password: readText(c, body, 'password', { label: 'Password', max: 200 }) }
   c.throwIfInvalid()
   return input
-}
-
-/** POST /auth/otp/request */
-export function validateOtpRequest(body) {
-  requireBody(body)
-  const c = createCollector()
-  const phone = readPhone(c, body)
-  c.throwIfInvalid()
-  return { phone }
-}
-
-/** POST /auth/otp/verify */
-export function validateOtpVerify(body) {
-  requireBody(body)
-  const c = createCollector()
-
-  const challengeId = readText(c, body, 'challengeId', { label: 'Challenge id', max: 64 })
-  if (challengeId !== undefined && !OBJECT_ID.test(challengeId)) {
-    c.add('challengeId', 'This sign-in attempt is not valid. Request a new code.')
-  }
-
-  const code = readText(c, body, 'code', { label: 'One-time password', max: 10 })
-  if (code !== undefined && !/^\d{6}$/.test(code.trim())) {
-    c.add('code', 'Enter the 6-digit code from the SMS.')
-  }
-
-  c.throwIfInvalid()
-  return { challengeId, code: code.trim() }
 }

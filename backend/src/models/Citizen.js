@@ -39,8 +39,6 @@ const citizenSchema = new Schema(
       maritalStatus: { type: String, enum: ['', 'single', 'married', 'widowed', 'divorced'], default: '' },
       dependents: { type: Number, min: 0, max: 30, default: 0 },
     },
-    phoneVerified: { type: Boolean, default: false },
-    phoneVerifiedAt: { type: Date },
     language: { type: String, enum: LANGUAGES, default: 'en' },
     household: {
       incomeRange: { type: String, enum: [...INCOME_RANGES, ''], default: '' },

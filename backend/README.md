@@ -96,11 +96,10 @@ After submitting the onboarding form in the UI, open **Atlas → Browse Collecti
 | `CORS_ORIGINS` | no | `http://localhost:5173` | Comma-separated frontend origins allowed to call the API. |
 | `TRUST_PROXY` | no | `0` | Set `1` behind a reverse proxy/PaaS so rate limiting sees real client IPs. |
 | `LPG_REFILL_PRICE` | no | `905` | Amount recorded on a simulated LPG booking (INR). |
-| `AUTH_TOKEN_SECRET` | **production** | random per run | Signs session tokens and keys OTP hashes. Must be 32+ characters in production. |
+| `AUTH_TOKEN_SECRET` | **production** | random per run | Signs session tokens. Must be 32+ characters in production. |
 | `AUTH_TOKEN_TTL_MINUTES` | no | `720` | Session lifetime in minutes (12 hours). |
 | `OFFICER_SIGNUP_CODE` | no | — | Access code required to self-register an officer account. Empty closes officer sign-up. |
-| `OTP_DEV_ECHO` | no | `true` outside production | Return the OTP in the API response so the flow can be tested without SMS. |
-| `AUTH_RATE_LIMIT_MAX` / `OTP_RATE_LIMIT_MAX` | no | `10` / `5` | Attempts per 15 minutes for sign-in and OTP routes. |
+| `AUTH_RATE_LIMIT_MAX` | no | `10` | Sign-in and registration attempts per IP per 15 minutes. |
 | `ADAPTION_INFERENCE_URL` | no | — | External AI endpoint (`POST { input, instructions }` → `{ output_text }`). Empty disables external AI. **Server secret.** |
 | `AI_ENABLED` | no | `true` | Set `false` to stop every external AI call without removing the URL. |
 | `AI_TIMEOUT_MS` | no | `12000` | Timeout for one inference call (maximum 30000). |
@@ -128,8 +127,6 @@ Base URL: `http://localhost:5000/api`. Every response is JSON:
 | GET | `/health` | API + database status | 200 | 503 db down |
 | POST | `/auth/register` | Create a citizen account (officer needs `officerCode`) | 201 | 400 · 409 · 403 |
 | POST | `/auth/login` | Email/phone + password, returns a token | 200 | 400 · 401 · 429 |
-| POST | `/auth/otp/request` | Create a phone OTP challenge | 201 | 400 · 404 · 429 |
-| POST | `/auth/otp/verify` | Exchange the OTP for a token | 200 | 400 · 401 · 429 |
 | GET | `/auth/me` | Read the session user | 200 | 401 |
 | POST | `/auth/logout` | Revoke every issued token | 200 | 401 |
 | POST | `/citizens` | Save onboarding details (name, phone, …) | 201 | 400 · 403 · **409 phone already registered** |
@@ -169,14 +166,14 @@ The phone number is normalised to the 10-digit string `"9876543210"` and stored 
 
 * Accounts live in `accounts`. Passwords are hashed with **scrypt** (random 16-byte salt, 64-byte key) and compared in constant time. `passwordHash` is `select: false` and is stripped from JSON.
 * Sign-in returns an HS256 token (12 hours) carrying the account id, role, linked citizen id and a token version. `logout` increments the version, so old tokens stop working immediately.
-* Five failed passwords lock the account for 15 minutes; sign-in and OTP routes are rate limited separately.
+* Five failed passwords lock the account for 15 minutes; sign-in and registration are rate limited.
 * **Role checks read the stored account role**, never the request body:
   * a citizen can only create, read or change their **own** profile, complaints and service requests;
   * a citizen can only set `resolved` (confirm) or `in-progress` (reopen) on their own complaint;
   * only an `officer` account can list the whole queue, read `/grievances/stats` or move a complaint to any status;
   * officer accounts cannot file citizen complaints, and citizens cannot book services for another profile.
 * **Phone and household data:** the owner sees their full profile. An officer sees the operational fields only — the number is masked (`+91 ******3210`) unless the citizen allowed `consent.shareWithOfficer`, and household, consent and accessibility settings are never returned to an officer. Complaint records carry the citizen name but no phone number.
-* OTP codes are stored as an HMAC hash, expire after 5 minutes and allow 5 attempts. The challenge is removed by a TTL index.
+* The mobile number is a contact field. No SMS code is sent and no number is marked as verified.
 
 ### AI inference (`src/services/ai.js`)
 
@@ -240,15 +237,15 @@ cd backend
 npm test
 ```
 
-Runs 87 dependency-free tests: phone normalisation, password hashing, token signing/expiry/tamper rejection, OTP hashing, auth validation, citizen/complaint/service-request validation including injection attempts, officer statistics, the AI text guards, the rule-based recommendation fallback, multilingual query and domain detection (English, Tamil, Tanglish), domain-only shortlists and clarification questions, every fallback reason against a local stub, and the full inference path (contract, scheme-id validation, PII removal). They do not need MongoDB or network access.
+Runs 94 dependency-free tests: phone normalisation, password hashing, token signing/expiry/tamper rejection, auth validation, citizen/complaint/service-request validation including injection attempts, officer statistics, the AI text guards, the rule-based recommendation fallback, multilingual query and domain detection (English, Tamil, Tanglish), domain-only shortlists and clarification questions, every fallback reason against a local stub, and the full inference path (contract, scheme-id validation, PII removal). They do not need MongoDB or network access.
 
-The authorisation rules were also exercised end-to-end against an in-memory MongoDB during development (register, login, OTP, RBAC, PII masking, logout revocation). That harness needs the optional `mongodb-memory-server` package and is not part of `npm test`.
+The authorisation rules were also exercised end-to-end against an in-memory MongoDB during development (register, login, RBAC, PII masking, logout revocation). That harness needs the optional `mongodb-memory-server` package and is not part of `npm test`.
 
 ---
 
 ## 8. Known limitations (read before going to production)
 
-1. **SMS gateway must be configured.** Set `SMS_PROVIDER=msg91` or `twilio` plus its credentials to send real codes. With no provider the API creates a real challenge, reports `smsDelivered: false` and never claims a message was sent. `OTP_DEV_ECHO=true` returns the code in development only. Registration requires a verified number when `REQUIRE_PHONE_VERIFICATION` is on (the default in production).
+1. **No SMS or mobile verification.** Accounts use email/password only (a mobile number can also be the login username). The mobile number is stored as a contact field and is not marked as verified.
 2. **No password reset or email verification.** A forgotten password must be reset by an administrator (`SEED_RESET_PASSWORDS=true` resets the sample accounts only).
 3. **Tokens are stateless.** Logout revokes all tokens for the account (version bump). There is no per-device session list and no refresh token, so a session simply ends after `AUTH_TOKEN_TTL_MINUTES`.
 4. **Photos are stored inside MongoDB** as base64 (resized by the frontend to ≤ 900 px). Fine for a prototype; use object storage (S3/Cloudinary/GridFS) at scale.

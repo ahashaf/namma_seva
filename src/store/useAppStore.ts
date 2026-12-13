@@ -181,7 +181,6 @@ const newCitizenWorkspace = (session: AuthSession) => ({
     name: session.user.name,
     email: session.user.email,
     phone: session.user.phone,
-    phoneVerified: Boolean(session.user.phoneVerified),
     onboardingComplete: Boolean(session.user.citizenId),
   }),
 })

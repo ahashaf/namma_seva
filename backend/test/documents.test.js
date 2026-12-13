@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { validateDocumentStatus, validateDocumentUpload } from '../src/validators/document.js'
-import { createPhoneVerificationToken, verifyPhoneVerificationToken } from '../src/services/sms.js'
 import { ageFromDateOfBirth, validateCitizen } from '../src/validators/citizen.js'
 import { sanitize } from '../src/controllers/assistant.js'
 
@@ -42,13 +41,6 @@ test('document review needs a reason when rejecting', () => {
   assert.equal(validateDocumentStatus({ status: 'verified' }).status, 'verified')
   assert.ok(errorsOf(() => validateDocumentStatus({ status: 'rejected' })).note)
   assert.equal(validateDocumentStatus({ status: 'rejected', note: 'Blurred copy' }).note, 'Blurred copy')
-})
-
-test('a phone verification token is bound to its number and expires', () => {
-  const token = createPhoneVerificationToken('9876543210')
-  assert.equal(verifyPhoneVerificationToken(token, '9876543210'), true)
-  assert.equal(verifyPhoneVerificationToken(token, '9876543211'), false)
-  assert.equal(verifyPhoneVerificationToken(`${token}x`, '9876543210'), false)
 })
 
 test('age is calculated from the date of birth on the server', () => {

@@ -44,7 +44,7 @@ Restart `npm run dev` after starting the API. The dev server proxies `/api` to p
 
 ## 2. Sign-in and registration
 
-Two sample accounts are bundled for reviewing both journeys. Both are listed on the sign-in screen and can be filled with one click.
+Two sample accounts are bundled for reviewing both journeys. Sign in with the details below.
 
 | Role | Email | Mobile | Password | Lands on |
 | --- | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ Signing out (sidebar, header menu, or profile page) clears the auth session and 
 ```
 src/auth/types.ts                 AuthUser, AuthSession, credentials, AuthError
 src/auth/validation.ts            shared email/phone/password validation
-src/services/auth.service.ts      login, register, logout, requestOTP, verifyOTP, getSession
+src/services/auth.service.ts      login, register, logout, getSession
 src/store/useAuthStore.ts         session state + landingPathFor()
 src/components/auth/               AuthShell, RequireAuth, RedirectIfAuthenticated
 src/auth/useLogout.ts             the single logout path
@@ -72,12 +72,10 @@ src/auth/useLogout.ts             the single logout path
 - `register(input)` — creates the account, rejects duplicate email/phone.
 - `logout()` — clears the persisted session.
 - `getSession()` — restores a session on reload.
-- `requestOTP(phone)` / `verifyOTP({ challengeId, code })` — phone OTP sign-in. Enabled on the sign-in screen when the API is used; local mode has no server to check a code.
 
 In **live mode** the same service calls the API instead of the browser store:
 
 - `POST /auth/register` and `POST /auth/login` create/check the account and return a signed token.
-- `POST /auth/otp/request` and `/auth/otp/verify` issue and check the phone code.
 - `POST /auth/logout` bumps a server-side token version, so every earlier token stops working.
 - `GET /auth/me` restores the session; the token is sent on every API call as `Authorization: Bearer …`.
 - A 401 clears the stored session and returns the app to the sign-in screen.
@@ -124,7 +122,6 @@ backend/          Express 4 + Mongoose 8 API (see backend/README.md)
 | Frontend call | Endpoint |
 | --- | --- |
 | `authService.login()` / `register()` / `logout()` | `POST /api/auth/login`, `/auth/register`, `/auth/logout` |
-| `authService.requestOTP()` / `verifyOTP()` | `POST /api/auth/otp/request`, `/auth/otp/verify` |
 | `registerCitizen()` | `POST /api/citizens` |
 | `fetchCitizen(id)` / `updateCitizenProfile(id)` | `GET` / `PATCH /api/citizens/:id` |
 | `createGrievance()` | `POST /api/grievances` |
@@ -200,7 +197,7 @@ React 19, Vite, TypeScript, Tailwind CSS, shadcn-style Radix primitives, Lucide 
 ## 8. Known limitations
 
 - **Local mode is a demo.** With `VITE_API_MODE=local` there is no server: only the two sample accounts work, they are checked in the browser, and there are no tokens or server-side role checks. Registration is disabled in this mode. Leave the default (`live`) for real accounts.
-- **SMS gateway is not connected by default.** Set `SMS_PROVIDER` (`msg91` or `twilio`) with its credentials in `backend/.env` to send real codes. Until then the API creates and checks real challenges (hashed, 5-minute expiry, resend cooldown, 5 attempts) and clearly reports `smsDelivered: false`; development echoes the code in the response.
+- **No SMS or OTP sign-in.** Accounts use email/password only. A mobile number can also be used as the login name, and is stored as a contact field. It is not marked as verified.
 - **No password reset.** "Forgot password?" explains this on screen. An administrator must reset a password with the seed script (`SEED_RESET_PASSWORDS=true`) until a reset flow exists.
 - **Scheme details are examples.** Official links were checked on 12 December 2026 (two dead Tamil Nadu links were replaced), but eligibility rules, amounts and processing times must still be confirmed on the official page. The app says so on every result.
 - **Tamil and Tanglish coverage is partial.** Navigation, dashboard, onboarding, sign-in and key labels are localised; detailed scheme copy and some officer panels remain English. Tanglish is a Roman-script interface option, and the AI assistant is instructed to answer in English, Tamil or Tanglish, matching the question. The rule-based fallback answers in English and Tamil only.
@@ -222,7 +219,7 @@ API (Render, Railway, Fly.io or a VPS):
 
 1. Set `MONGODB_URI`, `AUTH_TOKEN_SECRET` (32+ characters), `NODE_ENV=production` and `TRUST_PROXY=1`.
 2. Set `CORS_ORIGINS` to the deployed frontend origin, for example `https://namma-seva.vercel.app`.
-3. Set `OTP_DEV_ECHO=false` and connect an SMS provider before real users sign in with OTP.
+3. Optionally set `AUTH_RATE_LIMIT_MAX` to change the sign-in limit (10 per 15 minutes by default).
 4. Set `ADAPTION_INFERENCE_URL`, `AI_ENABLED=true` and `AI_TIMEOUT_MS` if AI ranking is wanted. The URL is a server secret: never put it in a `VITE_*` variable. With an empty URL the app still works with rule-based recommendations.
 5. Run `npm run backend:db:seed` once to load the scheme catalogue; without it the API serves the bundled copy.
 6. Start with `npm start` in `backend/`.
@@ -232,13 +229,6 @@ Environment files are git-ignored. Never put database credentials in a `VITE_*` 
 ---
 
 ## 10. Verification, documents, eligibility and the assistant
-
-### Mobile OTP verification
-
-- `POST /api/auth/phone/request` creates a hashed 6-digit challenge (5-minute expiry, 30-second resend cooldown, 5 attempts). The response reports `smsDelivered`, `deliveryChannel` and, in development only, `devCode`.
-- `POST /api/auth/phone/verify` checks the code and returns a 15-minute `phoneVerificationToken` bound to that number.
-- `POST /api/auth/register` accepts the token. With `REQUIRE_PHONE_VERIFICATION=true` (default when `NODE_ENV=production`) registration fails without it. The account stores `phoneVerified` / `phoneVerifiedAt`, never the code.
-- Set `SMS_PROVIDER=msg91` (`MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`, `MSG91_SENDER_ID`) or `SMS_PROVIDER=twilio` (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`) to send a real SMS.
 
 ### Profile and documents
 

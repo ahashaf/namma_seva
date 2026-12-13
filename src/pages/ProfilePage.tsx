@@ -253,14 +253,7 @@ export function ProfilePage() {
                 <div className="sm:col-span-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-paper px-3 py-2.5">
                     <span className="text-xs text-ink-600">Mobile number</span>
-                    <span className="flex items-center gap-2 text-sm font-medium text-ink-900">
-                      {draft.phone ?? '—'}
-                      {draft.phoneVerified ? (
-                        <Badge variant="success">Verified</Badge>
-                      ) : (
-                        <Badge variant="warning">Not verified</Badge>
-                      )}
-                    </span>
+                    <span className="text-sm font-medium text-ink-900">{draft.phone ?? '—'}</span>
                   </div>
                 </div>
                 <div>

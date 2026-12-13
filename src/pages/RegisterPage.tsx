@@ -2,15 +2,14 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
-  Check,
-  ShieldCheck,
-  ArrowRight,  CheckCircle2,
+  ArrowRight,
   Eye,
   EyeOff,
   Loader2,
   Lock,
   Mail,
-  Phone,  UserRound,
+  Phone,
+  UserRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { AuthShell } from '../components/auth/AuthShell'
@@ -26,7 +25,6 @@ import {
   validatePasswordConfirmation,
   validatePhone,
 } from '../auth/validation'
-import { authService } from '../services/auth.service'
 import { useAuthStore } from '../store/useAuthStore'
 import { useAppStore } from '../store/useAppStore'
 import { cn } from '../lib/utils'
@@ -65,15 +63,6 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [touched, setTouched] = useState<Partial<Record<keyof FormState, boolean>>>({})
 
-  // Mobile verification. The account is created only after the code is checked.
-  const [otp, setOtp] = useState('')
-  const [otpState, setOtpState] = useState<'idle' | 'sending' | 'sent' | 'verifying' | 'verified'>('idle')
-  const [challengeId, setChallengeId] = useState('')
-  const [devCode, setDevCode] = useState<string | undefined>()
-  const [smsDelivered, setSmsDelivered] = useState(false)
-  const [phoneVerificationToken, setPhoneVerificationToken] = useState<string | undefined>()
-  const [otpError, setOtpError] = useState<string | null>(null)
-
   const submitting = status === 'authenticating'
   const strength = getPasswordStrength(form.password)
 
@@ -107,63 +96,9 @@ export function RegisterPage() {
     setErrors((current) => ({ ...current, [field]: validateField(field, form) }))
   }
 
-  const resetVerification = () => {
-    setOtp('')
-    setOtpState('idle')
-    setChallengeId('')
-    setDevCode(undefined)
-    setSmsDelivered(false)
-    setPhoneVerificationToken(undefined)
-    setOtpError(null)
-  }
-
-  const sendCode = async () => {
-    const phoneError = validatePhone(form.phone)
-    if (phoneError) {
-      setErrors((current) => ({ ...current, phone: phoneError }))
-      return
-    }
-    setOtpState('sending')
-    setOtpError(null)
-    try {
-      const challenge = await authService.requestPhoneVerification(form.phone)
-      setChallengeId(challenge.challengeId)
-      setDevCode(challenge.devCode)
-      setSmsDelivered(Boolean(challenge.smsDelivered))
-      setOtpState('sent')
-      toast.success(challenge.smsDelivered ? 'Code sent' : 'Code created', {
-        description: challenge.smsDelivered
-          ? `Sent to ${challenge.phone}. It expires in 5 minutes.`
-          : `No SMS gateway is configured. ${challenge.devCode ? `Development code: ${challenge.devCode}` : 'Use the code from the server log.'}`,
-      })
-    } catch (error) {
-      setOtpState('idle')
-      setOtpError(error instanceof Error ? error.message : 'The code could not be created.')
-    }
-  }
-
-  const verifyCode = async () => {
-    if (!/^\d{6}$/.test(otp)) {
-      setOtpError('Enter the 6-digit code.')
-      return
-    }
-    setOtpState('verifying')
-    setOtpError(null)
-    try {
-      const result = await authService.verifyPhoneVerification({ challengeId, code: otp })
-      setPhoneVerificationToken(result.phoneVerificationToken)
-      setOtpState('verified')
-      toast.success('Mobile number verified')
-    } catch (error) {
-      setOtpState('sent')
-      setOtpError(error instanceof Error ? error.message : 'The code is not correct.')
-    }
-  }
-
   const change = (patch: Partial<FormState>) => {
     const next = { ...form, ...patch }
     update(patch)
-    if (patch.phone !== undefined && patch.phone !== form.phone) resetVerification()
     // Re-validate fields the user has already blurred so messages stay current.
     const nextErrors: FieldErrors = { ...errors }
     for (const key of Object.keys(patch) as (keyof FormState)[]) {
@@ -195,9 +130,6 @@ export function RegisterPage() {
       const message = validateField(field, form)
       if (message) nextErrors[field] = message
     }
-    if (!phoneVerificationToken) {
-      nextErrors.phone = 'Verify your mobile number with the code before creating the account.'
-    }
     setErrors(nextErrors)
     setTouched(Object.fromEntries(fields.map((field) => [field, true])))
 
@@ -214,7 +146,6 @@ export function RegisterPage() {
         password: form.password,
         role: 'citizen',
         officerCode: undefined,
-        phoneVerificationToken,
       })
       useAppStore.getState().applySession(session)
       toast.success('Account created', {
@@ -317,75 +248,9 @@ export function RegisterPage() {
             <FieldError id="phone-error" message={errors.phone} />
           ) : (
             <p id="phone-hint" className="mt-1.5 text-xs text-ink-400">
-              Used for service updates. A one-time password will be sent to this number.
+              Used for service updates and your profile. You do not need a code to sign in.
             </p>
           )}
-
-          <div className="mt-2.5 rounded-xl border border-ink-900/10 bg-paper p-3">
-            {otpState === 'verified' ? (
-              <p className="flex items-center gap-1.5 text-xs font-medium text-green-800">
-                <CheckCircle2 className="h-4 w-4" /> Mobile number verified
-              </p>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void sendCode()}
-                    disabled={otpState === 'sending' || otpState === 'verifying'}
-                  >
-                    {otpState === 'sending' ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
-                    {otpState === 'sending' ? 'Sending…' : otpState === 'sent' ? 'Resend code' : 'Send verification code'}
-                  </Button>
-                  <span className="text-[11px] text-ink-500">
-                    {otpState === 'sent'
-                      ? smsDelivered
-                        ? 'Code sent by SMS. It expires in 5 minutes.'
-                        : devCode
-                          ? `No SMS gateway is configured. Development code: ${devCode}`
-                          : 'No SMS gateway is configured. Use the code from the server log.'
-                      : 'Verify this number to create the account.'}
-                  </span>
-                </div>
-
-                {otpState === 'sent' || otpState === 'verifying' ? (
-                  <div className="mt-2.5 flex flex-wrap items-end gap-2">
-                    <div className="flex-1">
-                      <Label htmlFor="otp" className="text-xs">
-                        Enter the 6-digit code
-                      </Label>
-                      <Input
-                        id="otp"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={otp}
-                        onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                        className="mt-1 max-w-40 tracking-[0.3em]"
-                        autoComplete="one-time-code"
-                      />
-                    </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => void verifyCode()}
-                      disabled={otpState === 'verifying'}
-                    >
-                      {otpState === 'verifying' ? <Loader2 className="animate-spin" /> : <Check />}
-                      Verify
-                    </Button>
-                  </div>
-                ) : null}
-
-                {otpError ? (
-                  <p role="alert" className="mt-2 text-xs font-medium text-red-700">
-                    {otpError}
-                  </p>
-                ) : null}
-              </>
-            )}
-          </div>
         </div>
 
         <div>

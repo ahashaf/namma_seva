@@ -21,9 +21,6 @@ const accountSchema = new Schema(
     designation: { type: String, trim: true, maxlength: 80 },
     /** Set once the citizen has saved a profile; also used for ownership checks. */
     citizenId: { type: String },
-    /** True only after an OTP sent to this number was verified. */
-    phoneVerified: { type: Boolean, default: false },
-    phoneVerifiedAt: { type: Date },
     /** True for the bundled sample accounts created by the seed script. */
     demo: { type: Boolean, default: false },
     active: { type: Boolean, default: true },

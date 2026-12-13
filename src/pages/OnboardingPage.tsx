@@ -58,7 +58,6 @@ export function OnboardingPage() {
     name: existing.name,
     email: existing.email,
     phone: existing.phone,
-    phoneVerified: existing.phoneVerified,
     dateOfBirth: existing.dateOfBirth,
     language,
   })
@@ -385,15 +384,8 @@ export function OnboardingPage() {
                   aria-describedby="phone-hint"
                   aria-invalid={Boolean(errors.phone)}
                 />
-                <p id="phone-hint" className="mt-1 flex items-center gap-1.5 text-xs text-ink-400">
-                  {form.phoneVerified ? (
-                    <>
-                      <CheckCircle2 className="h-3.5 w-3.5 text-green-700" /> Verified mobile number on
-                      your account.
-                    </>
-                  ) : (
-                    'From your account. Verify it from your profile to add the verified badge.'
-                  )}
+                <p id="phone-hint" className="mt-1 text-xs text-ink-400">
+                  Contact number from your account. Change it on your profile page.
                 </p>
                 {errors.phone ? <p className="mt-1 text-xs text-red-700">{errors.phone}</p> : null}
               </div>

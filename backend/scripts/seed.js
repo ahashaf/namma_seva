@@ -201,7 +201,6 @@ async function upsertCitizenProfile() {
     annualIncome: 150000,
     aadhaarLast4: '4821',
     familyDetails: { fatherName: 'Raman', motherName: 'Lakshmi', maritalStatus: 'married', dependents: 2 },
-    phoneVerified: false,
     language: CITIZEN.language,
     household: {
       incomeRange: '1l-2l',

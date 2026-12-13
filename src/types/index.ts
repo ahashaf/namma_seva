@@ -182,8 +182,6 @@ export interface CitizenProfile {
   /** Account contact details, copied from the signed-in user. */
   email?: string
   phone?: string
-  /** True only after the mobile number OTP was verified. */
-  phoneVerified?: boolean
   /** ISO date (YYYY-MM-DD). When present the server derives the age. */
   dateOfBirth?: string
   address?: string

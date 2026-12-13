@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { authService } from '../services/auth.service'
-import { AuthError, type AuthSession, type LoginCredentials, type OtpChallenge, type RegisterInput } from '../auth/types'
+import { AuthError, type AuthSession, type LoginCredentials, type RegisterInput } from '../auth/types'
 
 interface AuthState {
   session: AuthSession | null
@@ -11,8 +11,6 @@ interface AuthState {
   logout: () => Promise<void>
   /** Drops the session locally, for an expired token. */
   expireSession: () => void
-  requestOTP: (phone: string) => Promise<OtpChallenge>
-  verifyOTP: (input: { challengeId: string; code: string }) => Promise<AuthSession>
   clearError: () => void
 }
 
@@ -63,28 +61,6 @@ export const useAuthStore = create<AuthState>()((set) => ({
   },
 
   expireSession: () => set({ session: null, error: null, status: 'idle' }),
-
-  requestOTP: async (phone) => {
-    set({ status: 'authenticating', error: null })
-    try {
-      return await authService.requestOTP(phone)
-    } catch (error) {
-      set({ status: 'idle', error: messageOf(error) })
-      throw error
-    }
-  },
-
-  verifyOTP: async (input) => {
-    set({ status: 'authenticating', error: null })
-    try {
-      const session = await authService.verifyOTP(input)
-      set({ session, status: 'idle' })
-      return session
-    } catch (error) {
-      set({ status: 'idle', error: messageOf(error) })
-      throw error
-    }
-  },
 
   clearError: () => set({ error: null }),
 }))

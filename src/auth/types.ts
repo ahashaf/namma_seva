@@ -10,8 +10,6 @@ import type { Role } from '../types'
  */
 
 export interface AuthUser {
-  /** True only after the mobile number OTP was verified. */
-  phoneVerified?: boolean
   id: string
   name: string
   email: string
@@ -40,9 +38,6 @@ export interface LoginCredentials {
 }
 
 export interface RegisterInput {
-  /** Proof returned by POST /auth/phone/verify. Required by the server when
-   * REQUIRE_PHONE_VERIFICATION is on. */
-  phoneVerificationToken?: string
   name: string
   email: string
   phone: string
@@ -50,19 +45,6 @@ export interface RegisterInput {
   role: Role
   /** Required by the API only when an officer account is created. */
   officerCode?: string
-}
-
-export interface OtpChallenge {
-  challengeId: string
-  /** Masked, e.g. +91 ******0001. */
-  phone: string
-  expiresAt: string
-  /** Present only when the API echoes the code (development). */
-  devCode?: string
-  deliveryChannel?: string
-  /** True only when the server reports that the SMS gateway accepted it. */
-  smsDelivered?: boolean
-  resendAvailableAt?: string
 }
 
 export type AuthErrorCode =
@@ -74,7 +56,6 @@ export type AuthErrorCode =
   | 'rate-limited'
   | 'server'
   | 'network'
-  | 'otp-not-configured'
 
 export class AuthError extends Error {
   code: AuthErrorCode

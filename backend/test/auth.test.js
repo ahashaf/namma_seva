@@ -2,14 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { hashPassword, verifyPassword } from '../src/services/password.js'
 import { signToken, verifyToken } from '../src/services/token.js'
-import { generateOtp, hashOtp, otpMatches } from '../src/services/otp.js'
 import { maskPhone, normalizeIndianMobile } from '../src/utils/phone.js'
-import {
-  validateLogin,
-  validateOtpRequest,
-  validateOtpVerify,
-  validateRegister,
-} from '../src/validators/auth.js'
+import { validateLogin, validateRegister } from '../src/validators/auth.js'
 
 /** Authentication unit tests. No database is needed. */
 
@@ -68,18 +62,6 @@ test('an expired token is rejected', () => {
   }
 })
 
-test('OTP codes are six digits, hashed and compared in constant time', () => {
-  const code = generateOtp()
-  assert.match(code, /^\d{6}$/)
-
-  const hash = hashOtp('64b7f0c2f1a2b3c4d5e6f7a8', code)
-  assert.match(hash, /^[a-f0-9]{64}$/)
-  assert.ok(!hash.includes(code))
-  assert.equal(otpMatches('64b7f0c2f1a2b3c4d5e6f7a8', code, hash), true)
-  assert.equal(otpMatches('64b7f0c2f1a2b3c4d5e6f7a8', '000000', hash), false)
-  assert.equal(otpMatches('64b7f0c2f1a2b3c4d5e6f7a9', code, hash), false)
-})
-
 test('maskPhone hides all but the last four digits', () => {
   assert.equal(maskPhone('9876543210'), '+91 ******3210')
   assert.equal(maskPhone('+91 98765 43210'), '+91 ******3210')
@@ -122,16 +104,4 @@ test('login accepts an email or a mobile number', () => {
   assert.equal(validateLogin({ identifier: '+91 90000 00002', password: 'x' }).identifier, '9000000002')
   assert.throws(() => validateLogin({ identifier: 'nobody', password: 'x' }))
   assert.throws(() => validateLogin({ email: 'a@b.com', password: 'x' }), 'unknown fields are not a login identifier')
-})
-
-test('OTP validation requires a code of six digits and a valid challenge', () => {
-  assert.throws(() => validateOtpRequest({ phone: '12345' }))
-  assert.equal(validateOtpRequest({ phone: '+91 90000 00001' }).phone, '9000000001')
-
-  assert.throws(() => validateOtpVerify({ challengeId: 'nope', code: '12' }))
-  assert.throws(() => validateOtpVerify({ challengeId: '64b7f0c2f1a2b3c4d5e6f7a8', code: 'abcdef' }))
-  assert.equal(
-    validateOtpVerify({ challengeId: '64b7f0c2f1a2b3c4d5e6f7a8', code: '123456' }).code,
-    '123456',
-  )
 })

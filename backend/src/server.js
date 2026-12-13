@@ -5,7 +5,6 @@ import { Account } from './models/Account.js'
 import { Citizen } from './models/Citizen.js'
 import { Counter } from './models/Counter.js'
 import { Grievance } from './models/Grievance.js'
-import { OtpChallenge } from './models/OtpChallenge.js'
 import { ServiceRequest } from './models/ServiceRequest.js'
 import { Scheme } from './models/Scheme.js'
 import { SCHEMES } from './data/schemes.js'
@@ -16,7 +15,7 @@ async function start() {
   // Make sure unique indexes (email, phone, reference, clientRequestId) exist BEFORE taking
   // traffic, otherwise duplicate protection would silently not be enforced.
   await Promise.all(
-    [Account, Citizen, Grievance, ServiceRequest, Counter, OtpChallenge, Scheme].map((model) =>
+    [Account, Citizen, Grievance, ServiceRequest, Counter, Scheme].map((model) =>
       model.init(),
     ),
   )
@@ -35,12 +34,6 @@ async function start() {
     console.log(`[api] Allowed frontend origins: ${env.corsOrigins.join(', ')}`)
     if (!env.authTokenSecret) {
       console.warn('[auth] AUTH_TOKEN_SECRET is not set. Sessions will end when the server restarts.')
-    }
-    if (env.otpDevEcho) {
-      console.warn('[auth] OTP_DEV_ECHO is on. Codes are returned in the API response (development only).')
-    }
-    if (env.smsProvider === 'none') {
-      console.warn('[otp] SMS_PROVIDER is not set. No verification SMS can be sent.')
     }
     if (!env.aiApiKey) {
       console.warn('[assistant] AI_API_KEY is not set. Grounded rule-based answers are used.')

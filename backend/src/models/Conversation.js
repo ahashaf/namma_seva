@@ -5,7 +5,7 @@ const { Schema } = mongoose
 
 /**
  * A stored assistant exchange. Only the sanitised question and reply are kept,
- * so identity numbers and OTP codes are never written to this collection.
+ * so identity numbers and verification codes are never written to this collection.
  */
 const conversationSchema = new Schema(
   {

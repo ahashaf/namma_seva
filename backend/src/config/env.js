@@ -23,24 +23,11 @@ export const env = {
   corsOrigins: toList(process.env.CORS_ORIGINS, 'http://localhost:5173'),
   trustProxy: process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true',
   lpgRefillPrice: toNumber(process.env.LPG_REFILL_PRICE, 905),
-  // Secret used to sign session tokens and key OTP hashes. Required in production.
+  // Secret used to sign session tokens. Required in production.
   authTokenSecret: process.env.AUTH_TOKEN_SECRET ?? '',
   authTokenTtlMinutes: toNumber(process.env.AUTH_TOKEN_TTL_MINUTES, 720),
   // Officer self-registration is closed unless an access code is configured.
   officerSignupCode: process.env.OFFICER_SIGNUP_CODE ?? '',
-  // SMS gateway. "none" means no code can leave the server; the API says so.
-  smsProvider: process.env.SMS_PROVIDER ?? 'none',
-  msg91AuthKey: process.env.MSG91_AUTH_KEY ?? '',
-  msg91TemplateId: process.env.MSG91_TEMPLATE_ID ?? '',
-  msg91SenderId: process.env.MSG91_SENDER_ID ?? '',
-  twilioAccountSid: process.env.TWILIO_ACCOUNT_SID ?? '',
-  twilioAuthToken: process.env.TWILIO_AUTH_TOKEN ?? '',
-  twilioFromNumber: process.env.TWILIO_FROM_NUMBER ?? '',
-  // Registration must prove the mobile number unless explicitly relaxed.
-  requirePhoneVerification:
-    process.env.REQUIRE_PHONE_VERIFICATION !== undefined
-      ? process.env.REQUIRE_PHONE_VERIFICATION === 'true'
-      : process.env.NODE_ENV === 'production',
   // Optional grounded language model. Two setups are supported:
   // - ADAPTION_INFERENCE_URL: POST { input, instructions } -> { output_text }
   // - AI_API_KEY (+ AI_BASE_URL, AI_MODEL): OpenAI-compatible /chat/completions
@@ -51,11 +38,6 @@ export const env = {
   // AI_ENABLED=false always disables external calls, whatever else is set.
   aiEnabled: process.env.AI_ENABLED !== 'false',
   aiTimeoutMs: Math.min(toNumber(process.env.AI_TIMEOUT_MS, 12_000), 30_000),
-  // Development only: return the OTP in the API response so the flow is testable.
-  otpDevEcho:
-    process.env.OTP_DEV_ECHO !== undefined
-      ? process.env.OTP_DEV_ECHO === 'true'
-      : process.env.NODE_ENV !== 'production',
 }
 
 /** Fails fast with a readable message instead of a cryptic driver error. */

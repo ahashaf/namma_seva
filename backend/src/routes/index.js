@@ -6,23 +6,13 @@ import { requireCitizen } from '../middleware/citizen.js'
 import {
   aiLimiter,
   authLimiter,
-  otpLimiter,
   registrationLimiter,
   writeLimiter,
 } from '../middleware/rateLimit.js'
 import { ask } from '../controllers/assistant.js'
 import { listRecommendations } from '../controllers/recommendations.js'
 import { getScheme, listSchemes } from '../controllers/schemes.js'
-import {
-  login,
-  logout,
-  me,
-  register,
-  requestOtp,
-  requestPhoneVerification,
-  verifyOtp,
-  verifyPhoneVerification,
-} from '../controllers/auth.js'
+import { login, logout, me, register } from '../controllers/auth.js'
 import {
   createCitizen,
   getCitizen,
@@ -73,10 +63,6 @@ router.get('/health', (_req, res) => {
 // Authentication. These are the only routes that accept credentials.
 router.post('/auth/register', authLimiter, register)
 router.post('/auth/login', authLimiter, login)
-router.post('/auth/otp/request', otpLimiter, requestOtp)
-router.post('/auth/otp/verify', otpLimiter, verifyOtp)
-router.post('/auth/phone/request', otpLimiter, requestPhoneVerification)
-router.post('/auth/phone/verify', otpLimiter, verifyPhoneVerification)
 router.get('/auth/me', authenticate, me)
 router.post('/auth/logout', authenticate, logout)
 
