@@ -4,7 +4,7 @@
 
 Namma Seva is a responsive React frontend for an Indian civic-services platform. One account covers government benefit discovery, document readiness, ration and LPG services, and civic complaint reporting — with a multilingual assistant and a connected municipal officer console.
 
-The app uses the Express + MongoDB API in `backend/` for accounts, profiles and records. A **local** sample-data mode (bundled data, no server) remains for demos, but authentication and registration always need the API. See [section 5](#5-backend-integration).
+The app uses the Express + MongoDB API in `backend/` for accounts, profiles and records. An optional **offline** mode uses bundled data without a server, but authentication and registration always need the API. See [section 5](#5-backend-integration).
 
 ---
 
@@ -22,11 +22,11 @@ npm run lint
 Optional environment variables (`.env.local`, see `.env.example`):
 
 ```bash
-VITE_API_MODE=live              # live (default) | local demo
+VITE_API_MODE=live              # live (default) | local (offline)
 VITE_API_BASE_URL=/api          # proxied to http://localhost:5000 in dev
 ```
 
-`VITE_API_MODE` defaults to `live`, so a fresh clone talks to the API. Set it to `local` only for an offline demo.
+`VITE_API_MODE` defaults to `live`, so a fresh clone talks to the API. Set it to `local` only when you want to work without a server.
 
 ### Running with the API
 
@@ -34,7 +34,7 @@ VITE_API_BASE_URL=/api          # proxied to http://localhost:5000 in dev
 npm run backend:install         # once
 cp backend/.env.example backend/.env   # then add your MongoDB Atlas URI
 npm run backend:db:check        # verifies the connection string
-npm run backend:db:seed         # creates the sample officer, citizen and complaints
+npm run backend:db:seed         # creates the seed officer, citizen and complaints
 npm run backend:dev             # API on http://localhost:5000
 ```
 
@@ -44,14 +44,14 @@ Restart `npm run dev` after starting the API. The dev server proxies `/api` to p
 
 ## 2. Sign-in and registration
 
-Two sample accounts are bundled for reviewing both journeys. Sign in with the details below.
+Two seed accounts are provided for reviewing both journeys. Sign in with the details below.
 
 | Role | Email | Mobile | Password | Lands on |
 | --- | --- | --- | --- | --- |
 | Citizen | `citizen@nammaseva.in` | `9000000001` | `Citizen@123` | `/app/dashboard` |
 | Municipal officer | `officer@nammaseva.in` | `9000000002` | `Officer@123` | `/officer` |
 
-You can also create a new account on `/register`. A new citizen is routed through `/onboarding` to complete their profile before the dashboard opens; a new officer goes straight to the console. The account is saved in MongoDB (with a scrypt password hash) and the onboarding profile is linked to it, so both survive a reload and a new sign-in. New accounts start with an empty workspace — documents, complaints, services and notifications are only populated for the citizen sample account.
+You can also create a new account on `/register`. Registration takes two steps: account details (name, email, mobile, Aadhaar ID, password) and family income (annual income, family members, earning members and the main income source). Only the last four Aadhaar digits are stored. A new citizen is routed through `/onboarding` to complete their profile before the dashboard opens; a new officer goes straight to the console. The account is saved in MongoDB (with a scrypt password hash) and the onboarding profile is linked to it, so both survive a reload and a new sign-in. New accounts start with an empty workspace — documents, complaints, services and notifications are only populated for the seed citizen account.
 
 Signing out (sidebar, header menu, or profile page) clears the auth session and the workspace, then returns to `/login`. Every `/app/*` and `/officer/*` route is guarded; signed-out visitors are redirected to the login screen with their destination remembered.
 
@@ -80,7 +80,7 @@ In **live mode** the same service calls the API instead of the browser store:
 - `GET /auth/me` restores the session; the token is sent on every API call as `Authorization: Bearer …`.
 - A 401 clears the stored session and returns the app to the sign-in screen.
 
-Passwords in the **local** account store are kept as salted SHA-256 digests (a demo, not a security boundary). In live mode the API stores scrypt hashes and the browser never receives them.
+Passwords in the **local** account store are kept as salted SHA-256 digests, which is acceptable for offline testing only. In live mode the API stores scrypt hashes and the browser never receives them.
 
 ---
 
@@ -88,7 +88,7 @@ Passwords in the **local** account store are kept as salted SHA-256 digests (a d
 
 - **Dashboard** — entitlements at a glance, next actions, saved schemes and recent complaints.
 - **Schemes** — searchable catalogue, eligible / check-eligibility states, saved schemes, official source links.
-- **Documents** — readiness checklist with masked references; no document file is uploaded.
+- **Documents** — readiness checklist with masked references; uploads stay pending until an officer reviews them.
 - **Services** — ration card and LPG connection records, cylinder booking, ration issue reporting, request history.
 - **Civic Lens** — photo-led complaint filing with deterministic local analysis, timeline and resolution confirmation.
 - **Assistant** — English, Tamil or Tanglish answers from the citizen's stored profile and the scheme catalogue, with voice input, loading states and a rule-based fallback.
@@ -105,7 +105,7 @@ src/
   components/     layout, shared UI, auth shell, shadcn-style primitives
   lib/            API config + http client, eligibility engine, i18n, speech, utilities
   locales/        en.json, ta.json
-  mocks/          scheme catalogue and the sample account's records
+  mocks/          scheme catalogue and fallback records
   pages/          citizen, officer and auth screens
   services/       typed adapters (auth, citizens, schemes, documents, grievances, utilities, assistant)
   store/          Zustand auth and workspace stores
@@ -145,7 +145,7 @@ In live mode the workspace store:
 - creates the citizen record on onboarding (`POST /api/citizens`) and stores the returned MongoDB `id`;
 - syncs complaints and service requests on sign-in, on account change and when the tab becomes visible again;
 - keeps grievances and service requests out of `localStorage`, so officer updates are not masked by stale local copies;
-- uses `citizen-demo` for the sample citizen, the only non-ObjectId id the API accepts;
+- uses the legacy `citizen-demo` id for the seed citizen, the only non-ObjectId id the API accepts;
 - sends an idempotency key (`clientRequestId`) with each complaint, booking and ration report, so retries cannot create duplicates.
 
 Every write route requires a session token. Authorisation is enforced on the server, not only in the UI:
@@ -171,8 +171,8 @@ Set these in `backend/.env` (see `backend/.env.example`): `ADAPTION_INFERENCE_UR
 
 ### Not implemented by the API
 
-- **Schemes, eligibility, documents and the assistant are server-side in live mode.** The curated catalogue lives in the `schemes` collection, the rules engine runs on the API against the stored profile, uploaded documents are saved in `backend/uploads` with metadata in MongoDB, document readiness is compared on the API, and the assistant and dashboard plan retrieve only verified scheme records. Local mode keeps the bundled demo data. Civic photo analysis stays on the device by design.
-- **Ration card and LPG connection records.** Only requests (bookings, issues) are stored; entitlement details come from the bundled sample for the sample citizen.
+- **Schemes, eligibility, documents and the assistant are server-side in live mode.** The curated catalogue lives in the `schemes` collection, the rules engine runs on the API against the stored profile, uploaded documents are saved in `backend/uploads` with metadata in MongoDB, document readiness is compared on the API, and the assistant and dashboard plan retrieve only verified scheme records. Local mode keeps the bundled fallback data. Civic photo analysis stays on the device by design.
+- **Ration card and LPG connection records.** Only requests (bookings, issues) are stored; entitlement details come from the bundled records for the seed citizen.
 
 The workspace store persists under `namma-seva-workspace-v1`; the auth session persists under `namma-seva:session:v1`. Both are local to the browser.
 
@@ -183,7 +183,7 @@ The workspace store persists under `namma-seva-workspace-v1`; the auth session p
 - Eligibility results are described as preliminary; the app never claims official approval.
 - Scheme pages link to the official source for verification.
 - Civic Lens states that image analysis identifies visible conditions and does not establish photo authenticity.
-- Documents use masked references only; no document file or Aadhaar number is requested.
+- Documents use masked references only. Registration asks for a 12-digit Aadhaar ID, but only the last four digits are stored.
 - Voice input uses the browser's own speech recognition and is disabled gracefully when unsupported.
 
 ---
@@ -196,13 +196,13 @@ React 19, Vite, TypeScript, Tailwind CSS, shadcn-style Radix primitives, Lucide 
 
 ## 8. Known limitations
 
-- **Local mode is a demo.** With `VITE_API_MODE=local` there is no server: only the two sample accounts work, they are checked in the browser, and there are no tokens or server-side role checks. Registration is disabled in this mode. Leave the default (`live`) for real accounts.
+- **Local mode is for offline use only.** With `VITE_API_MODE=local` there is no server: only the two seed accounts work, they are checked in the browser, and there are no tokens or server-side role checks. Registration is disabled in this mode. Leave the default (`live`) for real accounts.
 - **No SMS or OTP sign-in.** Accounts use email/password only. A mobile number can also be used as the login name, and is stored as a contact field. It is not marked as verified.
 - **No password reset.** "Forgot password?" explains this on screen. An administrator must reset a password with the seed script (`SEED_RESET_PASSWORDS=true`) until a reset flow exists.
 - **Scheme details are examples.** Official links were checked on 12 December 2026 (two dead Tamil Nadu links were replaced), but eligibility rules, amounts and processing times must still be confirmed on the official page. The app says so on every result.
 - **Tamil and Tanglish coverage is partial.** Navigation, dashboard, onboarding, sign-in and key labels are localised; detailed scheme copy and some officer panels remain English. Tanglish is a Roman-script interface option, and the AI assistant is instructed to answer in English, Tamil or Tanglish, matching the question. The rule-based fallback answers in English and Tamil only.
 - **Uploaded civic photos are stored as compressed data URLs.** The browser resizes to 900 px and lowers the JPEG quality until the data URL fits; the API accepts up to ~1.5 million characters (~1.1 MB) inside a 2 MB body. There is no object storage, so very large photo collections should move to S3 or similar.
-- **A fresh Atlas database is empty until you seed it.** Run `npm run backend:db:seed` to create the sample officer, citizen, four complaints and two service requests. The scheme catalogue is loaded automatically on the first server start when the collection is empty. Officer accounts otherwise need `OFFICER_SIGNUP_CODE`.
+- **A fresh Atlas database is empty until you seed it.** Run `npm run backend:db:seed` to create the seed officer, citizen, four complaints and two service requests. The scheme catalogue is loaded automatically on the first server start when the collection is empty. Officer accounts otherwise need `OFFICER_SIGNUP_CODE`.
 - **Session storage is the browser.** Tokens last 12 hours by default (`AUTH_TOKEN_TTL_MINUTES`) and are revoked on logout; there is no multi-device session list.
 
 ---
@@ -232,7 +232,7 @@ Environment files are git-ignored. Never put database credentials in a `VITE_*` 
 
 ### Profile and documents
 
-- The profile now stores date of birth (age is calculated on the server), address, PIN code, annual income, family details and Aadhaar last four digits only. Full Aadhaar numbers and raw Aadhaar scans are not accepted or stored.
+- The profile stores date of birth (age is calculated on the server), address, PIN code, annual income and family details. Registration asks for the Aadhaar ID but stores only the last four digits; full Aadhaar numbers and raw Aadhaar scans are never stored.
 - `POST /api/documents` accepts PDF, JPG or PNG up to 5 MB (checked by magic bytes). Files are written to `backend/uploads` with metadata in the `documents` collection; `GET /api/documents/:id/file` serves a file only to its owner or an officer.
 - Uploaded documents start as `pending_review`. `PATCH /api/documents/:id/status` (officer only) marks them `verified` or `rejected` with a reason. A new upload replaces the earlier file for that type; `DELETE /api/documents/:id` removes file and record.
 - `GET /api/documents/readiness?schemeId=` compares uploaded documents with a scheme checklist.

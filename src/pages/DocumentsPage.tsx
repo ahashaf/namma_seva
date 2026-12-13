@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -58,6 +58,7 @@ export function DocumentsPage() {
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const tamil = language === 'ta'
   const scheme = SCHEMES.find((item) => item.id === schemeId) ?? SCHEMES[0]
@@ -552,22 +553,33 @@ export function DocumentsPage() {
 
               <div className="mt-4 space-y-3">
                 <div>
-                  <label htmlFor="document-file" className="block text-xs font-medium text-ink-700">
-                    {t('documents.chooseFile')}
-                  </label>
+                  <p className="text-xs font-medium text-ink-700">{t('documents.chooseFile')}</p>
+                  <div className="mt-1.5 flex min-h-11 items-center gap-2 rounded-xl border border-ink-900/15 bg-white px-2 py-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={uploading}
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <Upload /> Choose file
+                    </Button>
+                    <span className="min-w-0 flex-1 truncate text-xs text-ink-500">
+                      {uploadFile
+                        ? `${uploadFile.name} · ${(uploadFile.size / 1024).toFixed(0)} KB`
+                        : 'No file chosen'}
+                    </span>
+                  </div>
                   <input
+                    ref={fileInputRef}
                     id="document-file"
                     type="file"
                     accept="application/pdf,image/jpeg,image/png"
                     disabled={uploading}
                     onChange={(event) => chooseFile(event.target.files?.[0] ?? null)}
-                    className="mt-1.5 block w-full rounded-xl border border-ink-900/15 bg-white px-3 py-2 text-xs text-ink-700 file:mr-3 file:rounded-lg file:border-0 file:bg-forest-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-forest-800"
+                    className="sr-only"
+                    tabIndex={-1}
                   />
-                  {uploadFile ? (
-                    <p className="mt-1 text-[11px] text-ink-500">
-                      {uploadFile.name} · {(uploadFile.size / 1024).toFixed(0)} KB
-                    </p>
-                  ) : null}
                 </div>
 
                 {uploadType === 'aadhaar' ? (

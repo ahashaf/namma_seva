@@ -71,5 +71,5 @@ export function landingPathFor(
   options: { profileComplete?: boolean } = {},
 ) {
   if (session.user.role === 'officer') return '/officer'
-  return options.profileComplete ? '/app/dashboard' : '/onboarding'
+  return options.profileComplete ? '/app/dashboard' : '/app/profile'
 }

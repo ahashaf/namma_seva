@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import {
   ArrowLeft,
   ArrowRight,
+  Camera,
   Check,
   CheckCircle2,
   ClipboardCheck,
@@ -123,6 +124,7 @@ export function CivicLensPage() {
   const [result, setResult] = useState<Grievance | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const fileRef = useRef<HTMLInputElement>(null)
+  const cameraRef = useRef<HTMLInputElement>(null)
   const analysisRun = useRef(false)
 
   const language = useAppStore((state) => state.language)
@@ -460,13 +462,26 @@ export function CivicLensPage() {
                     </span>
                     <p className="mt-3 text-sm font-medium text-ink-900">Drop a photo here</p>
                     <p className="mt-0.5 text-xs text-ink-500">JPEG, PNG or WebP up to 8 MB</p>
-                    <Button variant="outline" size="sm" className="mt-3" onClick={() => fileRef.current?.click()}>
-                      <ImagePlus /> Choose photo
-                    </Button>
+                    <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                      <Button variant="outline" size="sm" onClick={() => cameraRef.current?.click()}>
+                        <Camera /> Take photo
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
+                        <ImagePlus /> Choose photo
+                      </Button>
+                    </div>
                     <input
                       ref={fileRef}
                       type="file"
                       accept="image/*"
+                      className="hidden"
+                      onChange={(event) => void handleFile(event.target.files?.[0])}
+                    />
+                    <input
+                      ref={cameraRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
                       className="hidden"
                       onChange={(event) => void handleFile(event.target.files?.[0])}
                     />

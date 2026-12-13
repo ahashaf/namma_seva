@@ -4,10 +4,20 @@ import {
   type AuthErrorCode,
   type AuthSession,
   type AuthUser,
+  type IncomeSource,
   type LoginCredentials,
   type RegisterInput,
 } from '../auth/types'
-import { normalizeIdentifier, normalizePhone, validateEmail, validatePassword, validatePhone } from '../auth/validation'
+import {
+  normalizeIdentifier,
+  normalizePhone,
+  validateAadhaar,
+  validateAnnualIncome,
+  validateEmail,
+  validateFamilyMembers,
+  validatePassword,
+  validatePhone,
+} from '../auth/validation'
 import { API_ROUTES, IS_LIVE_API } from '../lib/api-config'
 import { ApiError, apiRequest } from '../lib/http'
 
@@ -42,6 +52,11 @@ interface ApiSession {
     role: string
     designation?: string
     citizenId?: string | null
+    aadhaarLast4?: string
+    annualFamilyIncome?: number
+    familyMembers?: number
+    earningMembers?: number
+    incomeSource?: IncomeSource
     isSample?: boolean
   }
   token: string
@@ -153,6 +168,11 @@ function fromApiSession(payload: ApiSession): AuthSession {
     designation: payload.user.designation,
     isSample: Boolean(payload.user.isSample),
     citizenId: payload.user.citizenId ?? null,
+    aadhaarLast4: payload.user.aadhaarLast4,
+    annualFamilyIncome: payload.user.annualFamilyIncome,
+    familyMembers: payload.user.familyMembers,
+    earningMembers: payload.user.earningMembers,
+    incomeSource: payload.user.incomeSource,
   }
   return { user, token: payload.token, issuedAt: new Date().toISOString(), expiresAt: payload.expiresAt }
 }
@@ -218,8 +238,13 @@ export const authService = {
     const emailError = validateEmail(input.email)
     const phoneError = validatePhone(input.phone)
     const passwordError = validatePassword(input.password)
-    if (emailError || phoneError || passwordError) {
-      throw new AuthError('validation', emailError ?? phoneError ?? passwordError ?? 'Check your details.')
+    const aadhaarError = validateAadhaar(input.aadhaarNumber)
+    const incomeError = validateAnnualIncome(String(input.annualFamilyIncome))
+    const familyError = validateFamilyMembers(String(input.familyMembers))
+    const error =
+      emailError ?? phoneError ?? passwordError ?? aadhaarError ?? incomeError ?? familyError
+    if (error) {
+      throw new AuthError('validation', error)
     }
 
     // The account is always created by the API and saved in MongoDB. The UI
@@ -232,6 +257,11 @@ export const authService = {
           email: input.email.trim(),
           phone: normalizePhone(input.phone),
           password: input.password,
+          aadhaarNumber: input.aadhaarNumber.replace(/\s/g, ''),
+          annualFamilyIncome: input.annualFamilyIncome,
+          familyMembers: input.familyMembers,
+          earningMembers: input.earningMembers,
+          incomeSource: input.incomeSource,
           role: input.role,
           officerCode: input.officerCode,
         },

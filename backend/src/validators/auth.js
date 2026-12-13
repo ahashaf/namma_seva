@@ -1,5 +1,5 @@
 import { normalizeIndianMobile } from '../utils/phone.js'
-import { createCollector, readEnum, readText, requireBody } from './helpers.js'
+import { createCollector, readEnum, readInt, readNumber, readText, requireBody } from './helpers.js'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i
 
@@ -18,6 +18,19 @@ const readPassword = (c, body, key = 'password') => {
   if (value === undefined) return undefined
   if (!/[a-zA-Z]/.test(value) || !/\d/.test(value)) {
     c.add(key, 'Include at least one letter and one number.')
+    return undefined
+  }
+  return value
+}
+
+const INCOME_SOURCES = ['agriculture', 'daily-wage', 'salaried', 'business', 'pension', 'other']
+
+const readAadhaar = (c, body) => {
+  const raw = readText(c, body, 'aadhaarNumber', { label: 'Aadhaar number', max: 20 })
+  if (raw === undefined) return undefined
+  const value = raw.replace(/\s/g, '')
+  if (!/^[2-9]\d{11}$/.test(value)) {
+    c.add('aadhaarNumber', 'Enter a valid 12-digit Aadhaar number.')
     return undefined
   }
   return value
@@ -44,6 +57,24 @@ export function validateRegister(body) {
     email: readEmail(c, body),
     phone: readPhone(c, body),
     password: readPassword(c, body),
+    aadhaarNumber: readAadhaar(c, body),
+    annualFamilyIncome: readNumber(c, body, 'annualFamilyIncome', {
+      label: 'Annual family income',
+      min: 0,
+      max: 100000000,
+    }),
+    familyMembers: readInt(c, body, 'familyMembers', {
+      label: 'Number of family members',
+      min: 1,
+      max: 30,
+    }),
+    earningMembers: readInt(c, body, 'earningMembers', {
+      label: 'Number of earning members',
+      min: 0,
+      max: 30,
+      required: false,
+    }),
+    incomeSource: readEnum(c, body, 'incomeSource', INCOME_SOURCES, { label: 'Main income source' }),
     role: readEnum(c, body, 'role', ['citizen', 'officer'], { label: 'Account type', required: false }) ?? 'citizen',
     officerCode: readText(c, body, 'officerCode', {
       label: 'Officer access code',

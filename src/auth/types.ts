@@ -21,6 +21,12 @@ export interface AuthUser {
   isSample: boolean
   /** The citizen profile linked to this account, when one exists. */
   citizenId?: string | null
+  /** Registration answers, used to prefill the profile without asking again. */
+  aadhaarLast4?: string
+  annualFamilyIncome?: number
+  familyMembers?: number
+  earningMembers?: number
+  incomeSource?: IncomeSource
 }
 
 export interface AuthSession {
@@ -37,11 +43,25 @@ export interface LoginCredentials {
   password: string
 }
 
+export type IncomeSource =
+  | 'salaried'
+  | 'daily-wage'
+  | 'agriculture'
+  | 'business'
+  | 'pension'
+  | 'other'
+
 export interface RegisterInput {
   name: string
   email: string
   phone: string
   password: string
+  /** 12-digit Aadhaar number. The API stores only the last four digits. */
+  aadhaarNumber: string
+  annualFamilyIncome: number
+  familyMembers: number
+  earningMembers?: number
+  incomeSource: IncomeSource
   role: Role
   /** Required by the API only when an officer account is created. */
   officerCode?: string

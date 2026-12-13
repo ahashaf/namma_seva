@@ -21,6 +21,13 @@ function toUser(account) {
     role: account.role,
     designation: account.designation,
     citizenId: account.citizenId ?? null,
+    // Registration answers. The onboarding form prefills these fields from here
+    // so it does not ask for the same income details twice.
+    aadhaarLast4: account.aadhaarLast4 ?? undefined,
+    annualFamilyIncome: account.annualFamilyIncome ?? undefined,
+    familyMembers: account.familyMembers ?? undefined,
+    earningMembers: account.earningMembers ?? undefined,
+    incomeSource: account.incomeSource ?? undefined,
     isSample: Boolean(account.demo),
     hasPassword: true,
   }
@@ -75,6 +82,11 @@ export const register = asyncHandler(async (req, res) => {
       phone: input.phone,
       passwordHash: await hashPassword(input.password),
       role: input.role,
+      aadhaarLast4: input.aadhaarNumber.slice(-4),
+      annualFamilyIncome: input.annualFamilyIncome,
+      familyMembers: input.familyMembers,
+      earningMembers: input.earningMembers,
+      incomeSource: input.incomeSource,
       designation: input.role === 'officer' ? 'Municipal Officer' : undefined,
     })
     res.status(201).json(ok('Your account was created.', createSession(account)))

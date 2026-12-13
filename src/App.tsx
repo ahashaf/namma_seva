@@ -11,7 +11,6 @@ import { LandingPage } from './pages/LandingPage'
 import { LoginPage } from './pages/Login'
 import { RegisterPage } from './pages/RegisterPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
-import { OnboardingPage } from './pages/OnboardingPage'
 import { PageSkeleton } from './components/shared/Loading'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { useAppStore } from './store/useAppStore'
@@ -98,6 +97,16 @@ function AppEffects() {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [syncFromBackend])
 
+  // Keep the officer queue current while a citizen files a complaint in another
+  // tab or on another device.
+  useEffect(() => {
+    if (role !== 'officer') return
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void syncFromBackend()
+    }, 30_000)
+    return () => window.clearInterval(timer)
+  }, [role, syncFromBackend])
+
   useEffect(() => {
     void i18n.changeLanguage(language)
     document.documentElement.lang = language === 'ta' ? 'ta' : 'en'
@@ -134,7 +143,7 @@ function AppEffects() {
 /** Requires a completed citizen profile on top of a valid session. */
 function RequireProfile({ children }: { children: React.ReactNode }) {
   const onboardingComplete = useAppStore((state) => state.citizen.onboardingComplete)
-  if (!onboardingComplete) return <Navigate to="/onboarding" replace />
+  if (!onboardingComplete) return <Navigate to="/app/profile" replace />
   return <>{children}</>
 }
 
@@ -170,37 +179,28 @@ export default function App() {
             }
           />
 
-          {/* Citizen profile setup, available to signed-in citizens only */}
-          <Route
-            path="/onboarding"
-            element={
-              <RequireAuth role="citizen">
-                <OnboardingPage />
-              </RequireAuth>
-            }
-          />
+          {/* Old profile-setup links now open the profile page */}
+          <Route path="/onboarding" element={<Navigate to="/app/profile" replace />} />
 
           {/* Citizen workspace */}
           <Route
             path="/app"
             element={
               <RequireAuth role="citizen">
-                <RequireProfile>
-                  <CitizenLayout />
-                </RequireProfile>
+                <CitizenLayout />
               </RequireAuth>
             }
           >
             <Route index element={<Navigate to="/app/dashboard" replace />} />
-            <Route path="dashboard" element={<DashboardPage />} />
-            <Route path="assistant" element={<AssistantPage />} />
-            <Route path="schemes" element={<SchemesPage />} />
-            <Route path="schemes/:schemeId" element={<SchemeDetailPage />} />
-            <Route path="documents" element={<DocumentsPage />} />
-            <Route path="civic" element={<CivicLensPage />} />
-            <Route path="services" element={<ServicesPage />} />
-            <Route path="activity" element={<ActivityPage />} />
-            <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="dashboard" element={<RequireProfile><DashboardPage /></RequireProfile>} />
+            <Route path="assistant" element={<RequireProfile><AssistantPage /></RequireProfile>} />
+            <Route path="schemes" element={<RequireProfile><SchemesPage /></RequireProfile>} />
+            <Route path="schemes/:schemeId" element={<RequireProfile><SchemeDetailPage /></RequireProfile>} />
+            <Route path="documents" element={<RequireProfile><DocumentsPage /></RequireProfile>} />
+            <Route path="civic" element={<RequireProfile><CivicLensPage /></RequireProfile>} />
+            <Route path="services" element={<RequireProfile><ServicesPage /></RequireProfile>} />
+            <Route path="activity" element={<RequireProfile><ActivityPage /></RequireProfile>} />
+            <Route path="notifications" element={<RequireProfile><NotificationsPage /></RequireProfile>} />
             <Route path="profile" element={<ProfilePage />} />
           </Route>
 

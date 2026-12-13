@@ -85,6 +85,23 @@ test('register validation rejects weak or malformed input', () => {
       email: 'kavitha@example.com',
       phone: '9876543210',
       password: 'onlyletters',
+      aadhaarNumber: '234567890123',
+      annualFamilyIncome: 150000,
+      familyMembers: 4,
+      incomeSource: 'salaried',
+    }),
+  )
+
+  assert.throws(() =>
+    validateRegister({
+      name: 'Kavitha Raman',
+      email: 'kavitha@example.com',
+      phone: '9876543210',
+      password: 'Citizen@123',
+      aadhaarNumber: '1234',
+      annualFamilyIncome: 150000,
+      familyMembers: 4,
+      incomeSource: 'salaried',
     }),
   )
 
@@ -93,9 +110,15 @@ test('register validation rejects weak or malformed input', () => {
     email: 'Kavitha@Example.com',
     phone: '+91 98765 43210',
     password: 'Citizen@123',
+    aadhaarNumber: '2345 6789 0123',
+    annualFamilyIncome: 150000,
+    familyMembers: 4,
+    earningMembers: 2,
+    incomeSource: 'salaried',
   })
   assert.equal(input.email, 'kavitha@example.com')
   assert.equal(input.phone, '9876543210')
+  assert.equal(input.aadhaarNumber, '234567890123')
   assert.equal(input.role, 'citizen', 'citizen is the default role')
 })
 

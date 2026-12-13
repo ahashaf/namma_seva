@@ -53,7 +53,7 @@ export async function uploadDocument(input: {
       reviewStatus: 'pending_review',
       maskedReference: 'Saved in this browser only',
       fileName: input.file.name,
-      note: 'Local demo mode. No file was uploaded.',
+      note: 'Offline mode. No file was uploaded.',
     }
   }
 

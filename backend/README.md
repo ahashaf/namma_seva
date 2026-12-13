@@ -107,7 +107,7 @@ After submitting the onboarding form in the UI, open **Atlas → Browse Collecti
 
 `backend/.env` is git-ignored. Credentials exist **only** here — never in frontend code or `VITE_*` variables (those are bundled into the browser).
 
-Frontend variables (repo root `.env.local` / `.env.example`): `VITE_API_MODE` (`live` by default; `local` for the offline demo) and `VITE_API_BASE_URL`. For a **production build** set both in the hosting environment, because `.env*` files are git-ignored. Point `VITE_API_BASE_URL` at the deployed API, for example `https://your-api.example.com/api`, and add the frontend origin to `CORS_ORIGINS` in `backend/.env`.
+Frontend variables (repo root `.env.local` / `.env.example`): `VITE_API_MODE` (`live` by default; `local` for offline use) and `VITE_API_BASE_URL`. For a **production build** set both in the hosting environment, because `.env*` files are git-ignored. Point `VITE_API_BASE_URL` at the deployed API, for example `https://your-api.example.com/api`, and add the frontend origin to `CORS_ORIGINS` in `backend/.env`.
 
 ---
 
@@ -193,7 +193,7 @@ npm run seed                            # backend folder, uses backend/.env
 # npm --prefix backend run seed         # from the repository root
 ```
 
-Creates, idempotently: the sample citizen profile and account, the sample officer account, four complaints, two service requests and the scheme catalogue. Passwords come from `SEED_CITIZEN_PASSWORD` / `SEED_OFFICER_PASSWORD`, and existing accounts are not changed unless `SEED_RESET_PASSWORDS=true`. Re-running updates changed scheme entries.
+Creates, idempotently: the seed citizen profile and account, the seed officer account, four complaints, two service requests and the scheme catalogue. Passwords come from `SEED_CITIZEN_PASSWORD` / `SEED_OFFICER_PASSWORD`, and existing accounts are not changed unless `SEED_RESET_PASSWORDS=true`. Re-running updates changed scheme entries.
 
 ### Duplicate-submission protection
 
@@ -246,12 +246,12 @@ The authorisation rules were also exercised end-to-end against an in-memory Mong
 ## 8. Known limitations (read before going to production)
 
 1. **No SMS or mobile verification.** Accounts use email/password only (a mobile number can also be the login username). The mobile number is stored as a contact field and is not marked as verified.
-2. **No password reset or email verification.** A forgotten password must be reset by an administrator (`SEED_RESET_PASSWORDS=true` resets the sample accounts only).
+2. **No password reset or email verification.** A forgotten password must be reset by an administrator (`SEED_RESET_PASSWORDS=true` resets the seed accounts only).
 3. **Tokens are stateless.** Logout revokes all tokens for the account (version bump). There is no per-device session list and no refresh token, so a session simply ends after `AUTH_TOKEN_TTL_MINUTES`.
 4. **Photos are stored inside MongoDB** as base64 (resized by the frontend to ≤ 900 px). Fine for a prototype; use object storage (S3/Cloudinary/GridFS) at scale.
 5. **Server-side now:** the scheme catalogue (`schemes` collection, seeded from `src/data/schemes.js`), the deterministic eligibility engine, document metadata and uploaded files, document readiness, and the grounded assistant plus the dashboard plan (both with rule-based fallbacks and conversation records). The UI keeps its bundled copy as an offline fallback. Still local by design: Civic Lens image analysis, notifications and the action centre.
 6. **Officer accounts are created by the seed script or an access code.** There is no administrator console for creating or deactivating officers; use MongoDB Atlas or extend `/auth/register`.
-7. `citizen-demo` still exists for legacy records, but seeded data links the sample citizen account to a real profile id.
+7. `citizen-demo` still exists for legacy records, but seeded data links the seed citizen account to a real profile id.
 
 ---
 

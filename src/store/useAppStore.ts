@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { toast } from 'sonner'
 import { DEMO_CITIZEN_ID, IS_LIVE_API, isBackendCitizenId } from '../lib/api-config'
+import { incomeRangeFromAnnual } from '../lib/income'
 import { EMPTY_CITIZEN, SAMPLE_CITIZEN } from '../mocks/citizen'
 import { SAMPLE_DOCUMENTS } from '../mocks/documents'
 import { SAMPLE_ACTIONS, SAMPLE_NOTIFICATIONS } from '../mocks/actions'
@@ -174,13 +175,22 @@ const sampleOfficerWorkspace = () => ({
 const newCitizenWorkspace = (session: AuthSession) => ({
   ...emptyWorkspace(),
   role: 'citizen' as Role,
-        citizen: cloneCitizenProfile({
+  citizen: cloneCitizenProfile({
     ...EMPTY_CITIZEN,
     // The API returns the linked profile id, so a returning citizen skips onboarding.
     id: session.user.citizenId ?? session.user.id,
     name: session.user.name,
     email: session.user.email,
     phone: session.user.phone,
+    // The profile setup form shows these answers as read-only, so the citizen
+    // does not have to enter the same income details twice.
+    aadhaarLast4: session.user.aadhaarLast4,
+    annualIncome: session.user.annualFamilyIncome,
+    household: {
+      ...EMPTY_CITIZEN.household,
+      incomeRange: incomeRangeFromAnnual(session.user.annualFamilyIncome),
+      householdSize: session.user.familyMembers ?? 0,
+    },
     onboardingComplete: Boolean(session.user.citizenId),
   }),
 })
@@ -211,10 +221,21 @@ export const useAppStore = create<AppState>()(
       },
 
       syncFromBackend: async () => {
-        if (!IS_LIVE_API) return
         const { role, citizen } = get()
 
         try {
+          if (!IS_LIVE_API) {
+            // Offline mode: complaints are shared through browser storage, so a
+            // complaint filed by a citizen also appears in the officer queue.
+            if (role === 'officer') {
+              set({ grievances: await listGrievances() })
+              return
+            }
+            if (!citizen.onboardingComplete) return
+            set({ grievances: await listGrievances({ citizenId: citizen.id }) })
+            return
+          }
+
           if (role === 'officer') {
             set({ grievances: await listGrievances() })
             return
@@ -272,7 +293,7 @@ export const useAppStore = create<AppState>()(
         } else {
           set(session.user.isSample ? sampleCitizenWorkspace(session) : newCitizenWorkspace(session))
         }
-        if (IS_LIVE_API) void get().syncFromBackend()
+        void get().syncFromBackend()
       },
 
       clearWorkspace: () => set(emptyWorkspace()),

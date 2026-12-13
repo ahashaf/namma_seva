@@ -37,6 +37,35 @@ export function validatePhone(value: string) {
   return null
 }
 
+export function validateAadhaar(value: string) {
+  if (!value.trim()) return 'Enter your Aadhaar number.'
+  if (!/^[2-9]\d{11}$/.test(value.replace(/\s/g, ''))) {
+    return 'Enter a valid 12-digit Aadhaar number.'
+  }
+  return null
+}
+
+export function validateAnnualIncome(value: string) {
+  if (!value.trim()) return 'Enter your annual family income.'
+  const amount = Number(value)
+  if (!Number.isFinite(amount) || amount < 0) return 'Enter an amount of 0 or more.'
+  return null
+}
+
+export function validateFamilyMembers(value: string) {
+  if (!value.trim()) return 'Enter the number of family members.'
+  const count = Number(value)
+  if (!Number.isInteger(count) || count < 1 || count > 30) return 'Enter a number between 1 and 30.'
+  return null
+}
+
+export function validateEarningMembers(value: string) {
+  if (!value.trim()) return null
+  const count = Number(value)
+  if (!Number.isInteger(count) || count < 0 || count > 30) return 'Enter a number between 0 and 30.'
+  return null
+}
+
 export function validatePassword(value: string) {
   if (!value) return 'Enter a password.'
   if (value.length < PASSWORD_MIN_LENGTH) return `Use at least ${PASSWORD_MIN_LENGTH} characters.`

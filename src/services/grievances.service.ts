@@ -28,6 +28,37 @@ const DEPARTMENT_BY_CATEGORY = {
   water: 'Water Supply',
 } as const
 
+/** Complaints created in offline mode, shared by every workspace in this browser. */
+const LOCAL_GRIEVANCE_KEY = 'namma-seva:grievances:v1'
+
+function readSavedGrievances(): Grievance[] {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_GRIEVANCE_KEY)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : []
+    return Array.isArray(parsed) ? (parsed as Grievance[]) : []
+  } catch {
+    return []
+  }
+}
+
+function saveGrievance(grievance: Grievance) {
+  try {
+    const others = readSavedGrievances().filter((item) => item.id !== grievance.id)
+    window.localStorage.setItem(LOCAL_GRIEVANCE_KEY, JSON.stringify([grievance, ...others].slice(0, 60)))
+  } catch {
+    // Storage can be full; the in-memory store still has the complaint.
+  }
+}
+
+/** Saved complaints override bundled ones with the same id (status changes). */
+function mergeSavedGrievances(base: Grievance[]): Grievance[] {
+  const saved = readSavedGrievances()
+  const savedById = new Map(saved.map((item) => [item.id, item]))
+  const merged = base.map((item) => savedById.get(item.id) ?? item)
+  const knownIds = new Set(merged.map((item) => item.id))
+  return [...saved.filter((item) => !knownIds.has(item.id)), ...merged]
+}
+
 const CONDITION_BY_CATEGORY = {
   garbage: 'Garbage accumulation near a public space',
   road: 'Road surface damage with a pothole',
@@ -116,7 +147,7 @@ export async function createGrievance(
     },
   ]
 
-  return delay(
+  const grievance = await delay<Grievance>(
     {
       id: `grv-${Date.now()}`,
       reference,
@@ -150,6 +181,8 @@ export async function createGrievance(
     },
     900,
   )
+  saveGrievance(grievance)
+  return grievance
 }
 
 /**
@@ -163,7 +196,11 @@ export async function listGrievances(params?: { citizenId?: string }): Promise<G
       query: { citizenId: params?.citizenId },
     })
   }
-  return delay(SAMPLE_GRIEVANCES.map((item) => ({ ...item })))
+  const all = mergeSavedGrievances(SAMPLE_GRIEVANCES.map((item) => ({ ...item })))
+  const list = params?.citizenId
+    ? all.filter((item) => item.citizenId === params.citizenId)
+    : all
+  return delay(list)
 }
 
 /** GET /api/grievances/:id */
@@ -201,7 +238,7 @@ export async function patchGrievanceStatus(
     },
   ]
 
-  return delay(
+  const updated: Grievance = await delay(
     {
       ...grievance,
       status: nextStatus,
@@ -213,6 +250,8 @@ export async function patchGrievanceStatus(
     },
     500,
   )
+  saveGrievance(updated)
+  return updated
 }
 
 /** GET /api/grievances/stats — officer analytics aggregation. */

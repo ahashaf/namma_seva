@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -6,9 +6,11 @@ import {
   ChevronRight,
   Copy,
   Inbox,
+  RefreshCw,
   Search,
   SlidersHorizontal,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { PageHeader } from '../../components/shared/PageHeader'
 import { GrievanceStatusBadge } from '../../components/shared/StatusBadge'
 import { EmptyState } from '../../components/shared/EmptyState'
@@ -25,11 +27,28 @@ const PRIORITY_WEIGHT: Record<Priority, number> = { high: 0, medium: 1, low: 2 }
 
 export function OfficerQueuePage() {
   const grievances = useAppStore((state) => state.grievances)
+  const syncFromBackend = useAppStore((state) => state.syncFromBackend)
+  const [refreshing, setRefreshing] = useState(false)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<GrievanceStatus | 'open' | 'all'>('open')
   const [category, setCategory] = useState<GrievanceCategory | 'all'>('all')
   const [priority, setPriority] = useState<Priority | 'all'>('all')
   const [sort, setSort] = useState<'priority' | 'newest' | 'oldest'>('priority')
+
+  // Load the newest complaints when the queue opens, not only on sign-in.
+  useEffect(() => {
+    void syncFromBackend()
+  }, [syncFromBackend])
+
+  const refresh = async () => {
+    setRefreshing(true)
+    try {
+      await syncFromBackend()
+      toast.success('Queue refreshed')
+    } finally {
+      setRefreshing(false)
+    }
+  }
 
   const duplicateRefs = useMemo(() => {
     const map = new Map<string, number>()
@@ -86,7 +105,14 @@ export function OfficerQueuePage() {
         eyebrow="Complaint queue"
         title="Incoming citizen grievances"
         description="Search, filter and open complaints. Each record carries photo evidence, a AI summary and a full status history."
-        actions={<Badge variant="amber">{filtered.length} in view</Badge>}
+        actions={
+          <div className="flex items-center gap-2">
+            <Badge variant="amber">{filtered.length} in view</Badge>
+            <Button size="sm" variant="outline" onClick={() => void refresh()} disabled={refreshing}>
+              <RefreshCw className={refreshing ? 'animate-spin' : undefined} /> Refresh
+            </Button>
+          </div>
+        }
       />
 
       <div className="rounded-2xl border border-ink-900/10 bg-white p-4 shadow-soft">
