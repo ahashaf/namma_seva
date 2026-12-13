@@ -368,8 +368,16 @@ export interface AssistantResponse {
   intent: string
   cards: AssistantCard[]
   suggestions: string[]
-  /** Honest marker: built-in rules, API rules, or a real model. */
-  source: 'mock-intent-engine' | 'grounded-rules' | 'live-ai'
+  /** Honest marker: local engine, API rules, or a real model. */
+  source: 'mock-intent-engine' | 'grounded-rules' | 'live-ai' | 'rule-based'
+}
+
+export interface NextBestAction {
+  title: string
+  description: string
+  /** In-app route only; the server builds it, never the model. */
+  to: string
+  schemeId?: string
 }
 
 export interface ChatMessage {

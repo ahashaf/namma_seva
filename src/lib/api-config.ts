@@ -68,6 +68,7 @@ export const API_ROUTES = {
   rationIssues: `${API_BASE_URL}/utilities/ration/issues`,
   serviceRequests: `${API_BASE_URL}/utilities/requests`,
   assistant: `${API_BASE_URL}/assistant`,
+  recommendations: `${API_BASE_URL}/recommendations`,
   schemes: `${API_BASE_URL}/schemes`,
   scheme: (id: string) => `${API_BASE_URL}/schemes/${id}`,
   eligibilityCheck: `${API_BASE_URL}/eligibility/check`,

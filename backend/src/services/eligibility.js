@@ -3,7 +3,8 @@
  *
  * It reads only stored facts (the citizen profile and the documents the citizen
  * uploaded) and the published rule set of a scheme. Nothing here predicts or
- * approves a benefit: the output is a preliminary match with reasons.
+ * approves a benefit: the output is a preliminary match with reasons. The AI
+ * never decides eligibility; it only ranks and explains these results.
  */
 
 /** Mid-point annual income for each stored income band (INR). */
@@ -48,6 +49,16 @@ export function profileFacts(citizen, documents = []) {
     circumstances: Array.isArray(household.circumstances) ? household.circumstances : [],
     documents: Array.isArray(documents) ? documents : [],
   }
+}
+
+/**
+ * Accepts either a stored citizen profile (with `household`) or prepared facts,
+ * so callers can pass the profile directly and keep one rule implementation.
+ */
+export function toFacts(input, documents) {
+  if (!input) return profileFacts({}, documents ?? [])
+  if (input.household) return profileFacts(input, documents ?? input.documents ?? [])
+  return { ...input, documents: documents ?? input.documents ?? [] }
 }
 
 function compare(actual, operator, target) {
@@ -115,11 +126,12 @@ function evaluateRule(rule, facts) {
 }
 
 /**
- * Evaluates one scheme against the facts.
+ * Evaluates one scheme against the profile or the prepared facts.
  * Returns the contract the frontend already renders:
  * `{ schemeId, status, met, unmet, missingInfo, explanation, checkedAt }`.
  */
-export function assessScheme(scheme, facts) {
+export function assessScheme(scheme, input, documents) {
+  const facts = toFacts(input, documents)
   const met = []
   const unmet = []
   const missingInfo = []
@@ -169,7 +181,8 @@ export function assessAll(schemes, facts) {
 }
 
 /** Compares the citizen's uploaded documents with a scheme's checklist. */
-export function documentReadiness(scheme, facts) {
+export function documentReadiness(scheme, input, documents) {
+  const facts = toFacts(input, documents)
   const availableDocs = facts.documents.filter((doc) => scheme.requiredDocuments.includes(doc))
   const missing = scheme.requiredDocuments.filter((doc) => !facts.documents.includes(doc))
   const total = scheme.requiredDocuments.length

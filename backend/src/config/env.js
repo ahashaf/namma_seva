@@ -41,12 +41,16 @@ export const env = {
     process.env.REQUIRE_PHONE_VERIFICATION !== undefined
       ? process.env.REQUIRE_PHONE_VERIFICATION === 'true'
       : process.env.NODE_ENV === 'production',
-  // Optional grounded language model. Without a key the built-in replies are used.
-  aiProvider: process.env.AI_PROVIDER ?? 'none',
+  // Optional grounded language model. Two setups are supported:
+  // - ADAPTION_INFERENCE_URL: POST { input, instructions } -> { output_text }
+  // - AI_API_KEY (+ AI_BASE_URL, AI_MODEL): OpenAI-compatible /chat/completions
+  aiInferenceUrl: process.env.ADAPTION_INFERENCE_URL ?? '',
   aiApiKey: process.env.AI_API_KEY ?? '',
   aiModel: process.env.AI_MODEL ?? 'gpt-4o-mini',
   aiBaseUrl: process.env.AI_BASE_URL ?? 'https://api.openai.com/v1',
-  aiTimeoutMs: toNumber(process.env.AI_TIMEOUT_MS, 15000),
+  // AI_ENABLED=false always disables external calls, whatever else is set.
+  aiEnabled: process.env.AI_ENABLED !== 'false',
+  aiTimeoutMs: Math.min(toNumber(process.env.AI_TIMEOUT_MS, 12_000), 30_000),
   // Development only: return the OTP in the API response so the flow is testable.
   otpDevEcho:
     process.env.OTP_DEV_ECHO !== undefined

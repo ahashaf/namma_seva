@@ -20,6 +20,7 @@ import { PageHeader } from '../components/shared/PageHeader'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { EligibilityBadge, GrievanceStatusBadge } from '../components/shared/StatusBadge'
 import { ErrorState } from '../components/shared/ErrorState'
+import { Markdown } from '../components/shared/Markdown'
 import { useAppStore } from '../store/useAppStore'
 import { getAssistantReply } from '../services/assistant.service'
 import { cn, uid } from '../lib/utils'
@@ -462,7 +463,7 @@ function ChatBubble({
               <Paperclip className="h-3 w-3" /> {message.attachmentName}
             </p>
           ) : null}
-          {message.content}
+          {isUser ? message.content : <Markdown text={message.content} />}
         </div>
 
         {!isUser ? (

@@ -12,11 +12,11 @@
 // Set SEED_RESET_PASSWORDS=true to force the sample passwords back to the defaults.
 import mongoose from 'mongoose'
 import { connectDB, disconnectDB } from '../src/config/db.js'
+import { SCHEMES } from '../src/data/schemes.js'
 import { Account } from '../src/models/Account.js'
 import { Citizen } from '../src/models/Citizen.js'
 import { Counter } from '../src/models/Counter.js'
 import { Scheme } from '../src/models/Scheme.js'
-import { SCHEMES } from '../src/data/schemes.js'
 import { Grievance } from '../src/models/Grievance.js'
 import { ServiceRequest } from '../src/models/ServiceRequest.js'
 import { hashPassword } from '../src/services/password.js'

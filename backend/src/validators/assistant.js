@@ -1,14 +1,25 @@
-import { createCollector, readEnum, readText, requireBody } from './helpers.js'
+import { createCollector, readEnum, readEnumArray, readText, requireBody } from './helpers.js'
+import { DOCUMENT_TYPES, LANGUAGES } from './constants.js'
 
-/** POST /api/assistant */
-export function validateAssistantRequest(body) {
-  requireBody(body)
-  const c = createCollector()
-  const message = readText(c, body, 'message', { label: 'Message', min: 1, max: 2000 })
-  const language = readEnum(c, body, 'language', ['en', 'ta', 'tanglish'], {
+/** POST /api/assistant body. The profile always comes from the session. */
+export function validateAssistant(body) {
+  const source = requireBody(body)
+  const collector = createCollector()
+
+  const message = readText(collector, source, 'message', {
+    label: 'Question',
+    min: 2,
+    max: 1000,
+  })
+  const language = readEnum(collector, source, 'language', LANGUAGES, {
     label: 'Language',
     required: false,
   })
-  c.throwIfInvalid()
-  return { message, language: language ?? 'en' }
+  const documentTypes = readEnumArray(collector, source, 'documentTypes', DOCUMENT_TYPES, {
+    label: 'Documents',
+    max: DOCUMENT_TYPES.length,
+  })
+
+  collector.throwIfInvalid()
+  return { message, language, documentTypes }
 }

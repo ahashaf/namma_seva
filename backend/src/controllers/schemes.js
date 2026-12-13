@@ -1,6 +1,7 @@
 import { Citizen } from '../models/Citizen.js'
 import { DocumentModel as Document } from '../models/Document.js'
 import { Scheme } from '../models/Scheme.js'
+import { getSchemeById, listSchemes as readCatalogue } from '../services/catalogue.js'
 import { assessAll, assessScheme, documentReadiness, profileFacts } from '../services/eligibility.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
@@ -27,11 +28,13 @@ async function requireCitizenProfile(account) {
 /** GET /api/schemes?query=&category=&domain= — public scheme catalogue. */
 export const listSchemes = asyncHandler(async (req, res) => {
   const query = validateEligibilityQuery(req.query)
-  const filter = { active: true }
-  if (query.category) filter.category = query.category
-  if (query.domain) filter.domain = query.domain
 
-  let schemes = await Scheme.find(filter).sort({ category: 1, name: 1 })
+  // Reads MongoDB and falls back to the bundled catalogue, so the list still
+  // renders when the database is unavailable.
+  let schemes = await readCatalogue()
+  if (query.category) schemes = schemes.filter((scheme) => scheme.category === query.category)
+  if (query.domain) schemes = schemes.filter((scheme) => scheme.domain === query.domain)
+  schemes.sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name))
   if (query.query) {
     const needle = query.query.toLowerCase()
     schemes = schemes.filter(
@@ -42,7 +45,7 @@ export const listSchemes = asyncHandler(async (req, res) => {
         (scheme.tags ?? []).some((tag) => tag.toLowerCase().includes(needle)),
     )
   }
-  res.json(ok('Schemes loaded.', schemes.map((scheme) => scheme.toJSON())))
+  res.json(ok('Schemes loaded.', schemes))
 })
 
 /** GET /api/schemes/recommendations — the signed-in citizen's results. */
@@ -54,9 +57,9 @@ export const getRecommendations = asyncHandler(async (req, res) => {
 
 /** GET /api/schemes/:id */
 export const getScheme = asyncHandler(async (req, res) => {
-  const scheme = await Scheme.findOne({ id: req.params.id, active: true })
+  const scheme = await getSchemeById(req.params.id)
   if (!scheme) throw ApiError.notFound('Scheme not found.')
-  res.json(ok('Scheme loaded.', scheme.toJSON()))
+  res.json(ok('Scheme loaded.', scheme))
 })
 
 /**

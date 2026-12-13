@@ -15,7 +15,7 @@ const conversationSchema = new Schema(
     message: { type: String, required: true, maxlength: 2000 },
     reply: { type: String, required: true, maxlength: 4000 },
     schemeIds: { type: [String], default: [] },
-    source: { type: String, enum: ['grounded-rules', 'live-ai'], default: 'grounded-rules' },
+    source: { type: String, enum: ['grounded-rules', 'live-ai', 'rule-based'], default: 'rule-based' },
   },
   { timestamps: true },
 )
