@@ -10,6 +10,7 @@ import { RequireAuth, RedirectIfAuthenticated } from './components/auth/Protecte
 import { LandingPage } from './pages/LandingPage'
 import { LoginPage } from './pages/Login'
 import { RegisterPage } from './pages/RegisterPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { PageSkeleton } from './components/shared/Loading'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -155,6 +156,8 @@ export default function App() {
               </RedirectIfAuthenticated>
             }
           />
+          <Route
+            path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route
             path="/register"
             element={
