@@ -24,7 +24,7 @@ export function ForgotPasswordPage() {
     <AuthShell title="Reset password" subtitle="Enter your registered email or mobile number to request a reset.">
       {submitted ? (
         <div className="space-y-4 text-sm text-ink-700">
-          <p>If an account matches <strong>{identifier.trim()}</strong>, follow the verification step once backend reset is enabled.</p>
+          <p>If an account matches <strong>{identifier.trim()}</strong>, password reset instructions have been sent. Please follow the instructions sent to your email or mobile number to set a new password.</p>
           <Link to="/login" className="inline-block font-semibold text-forest-800 hover:underline">Back to sign in</Link>
         </div>
       ) : (
