@@ -2,7 +2,17 @@ import { Router } from 'express'
 import mongoose from 'mongoose'
 import { dbState } from '../config/db.js'
 import { authenticate, requireRole } from '../middleware/auth.js'
-import { authLimiter, otpLimiter, registrationLimiter, writeLimiter } from '../middleware/rateLimit.js'
+import { requireCitizen } from '../middleware/citizen.js'
+import {
+  aiLimiter,
+  authLimiter,
+  otpLimiter,
+  registrationLimiter,
+  writeLimiter,
+} from '../middleware/rateLimit.js'
+import { ask } from '../controllers/assistant.js'
+import { listRecommendations } from '../controllers/recommendations.js'
+import { getOne as getScheme, list as listSchemeCatalogue } from '../controllers/schemes.js'
 import {
   login,
   logout,
@@ -46,7 +56,16 @@ router.post('/auth/otp/verify', otpLimiter, verifyOtp)
 router.get('/auth/me', authenticate, me)
 router.post('/auth/logout', authenticate, logout)
 
+// AI-backed experiences. Both read the citizen profile from the session and
+// have their own tight limit; an unavailable model returns a rule-based answer.
+router.post('/assistant', authenticate, aiLimiter, requireCitizen, ask)
+router.get('/recommendations', authenticate, aiLimiter, requireCitizen, listRecommendations)
+
 router.use(writeLimiter)
+
+// Public scheme catalogue, read from MongoDB (bundled fallback if unseeded).
+router.get('/schemes', listSchemeCatalogue)
+router.get('/schemes/:id', getScheme)
 
 // Citizens (onboarding + profile). Readable by the owner, or by an officer.
 router.post('/citizens', registrationLimiter, authenticate, createCitizen)

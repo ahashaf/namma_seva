@@ -12,11 +12,13 @@
 // Set SEED_RESET_PASSWORDS=true to force the sample passwords back to the defaults.
 import mongoose from 'mongoose'
 import { connectDB, disconnectDB } from '../src/config/db.js'
+import { SCHEMES } from '../src/data/schemes.js'
 import { Account } from '../src/models/Account.js'
 import { Citizen } from '../src/models/Citizen.js'
 import { Counter } from '../src/models/Counter.js'
 import { Grievance } from '../src/models/Grievance.js'
 import { ServiceRequest } from '../src/models/ServiceRequest.js'
+import { Scheme } from '../src/models/Scheme.js'
 import { hashPassword } from '../src/services/password.js'
 
 const CITIZEN = {
@@ -284,6 +286,17 @@ async function upsertServiceRequests(citizen) {
  * Move each counter past the highest stored number, otherwise the next live request
  * builds a reference that is already taken and fails with a duplicate-key error.
  */
+/** Loads the verified scheme catalogue; re-running updates changed entries. */
+async function upsertSchemes() {
+  let created = 0
+  for (const scheme of SCHEMES) {
+    const { id, ...fields } = scheme
+    const result = await Scheme.updateOne({ _id: id }, { $set: fields }, { upsert: true })
+    if (result.upsertedCount) created += 1
+  }
+  return { created, total: SCHEMES.length }
+}
+
 async function syncCounters() {
   const plan = [
     { counter: 'grievance', model: Grievance, prefix: 'NS-GRV-' },
@@ -309,7 +322,9 @@ async function syncCounters() {
 
 async function main() {
   await connectDB()
-  await Promise.all([Account, Citizen, Grievance, ServiceRequest, Counter].map((model) => model.init()))
+  await Promise.all(
+    [Account, Citizen, Grievance, ServiceRequest, Counter, Scheme].map((model) => model.init()),
+  )
 
   const citizenProfile = await upsertCitizenProfile()
 
@@ -329,6 +344,7 @@ async function main() {
 
   const grievancesCreated = await upsertGrievances(citizenProfile)
   const requestsCreated = await upsertServiceRequests(citizenProfile)
+  const schemes = await upsertSchemes()
   await syncCounters()
 
   console.log('\nSeed complete')
@@ -337,6 +353,7 @@ async function main() {
   console.log(`  officer account  ${OFFICER.email}`)
   console.log(`  complaints       ${grievancesCreated} created, ${GRIEVANCES.length - grievancesCreated} already present`)
   console.log(`  service requests ${requestsCreated} created, ${2 - requestsCreated} already present`)
+  console.log(`  schemes          ${schemes.created} created, ${schemes.total - schemes.created} updated`)
   if (process.env.SEED_RESET_PASSWORDS !== 'true') {
     console.log('\nExisting accounts keep their passwords. Set SEED_RESET_PASSWORDS=true to reset the sample ones.')
   }

@@ -338,8 +338,16 @@ export interface AssistantResponse {
   intent: string
   cards: AssistantCard[]
   suggestions: string[]
-  /** Honest marker: mock inference vs. real AI model. */
-  source: 'mock-intent-engine' | 'live-ai'
+  /** Honest marker: local engine vs. real AI model vs. server rule-based fallback. */
+  source: 'mock-intent-engine' | 'live-ai' | 'rule-based'
+}
+
+export interface NextBestAction {
+  title: string
+  description: string
+  /** In-app route only; the server builds it, never the model. */
+  to: string
+  schemeId?: string
 }
 
 export interface ChatMessage {

@@ -11,7 +11,8 @@ import type {
   Grievance,
   Scheme,
 } from '../types'
-import { API_ROUTES } from '../lib/api-config'
+import { API_ROUTES, IS_LIVE_API } from '../lib/api-config'
+import { apiRequest } from '../lib/http'
 
 /**
  * POST /api/assistant
@@ -102,7 +103,7 @@ function baseSuggestions(ta: boolean): string[] {
     : ['What schemes can I apply for?', 'Which documents do I still need?', 'Track my complaint status']
 }
 
-export async function getAssistantReply(request: AssistantRequest): Promise<AssistantResponse> {
+async function getLocalAssistantReply(request: AssistantRequest): Promise<AssistantResponse> {
   const profile = request.profile ?? EMPTY_CITIZEN
   const ta = request.language === 'ta' || containsTamil(request.message)
   const { intent, scheme } = detectIntent(request.message)
@@ -301,6 +302,32 @@ export async function getAssistantReply(request: AssistantRequest): Promise<Assi
     },
     900,
   )
+}
+
+/**
+ * Ask Namma Seva. In live mode the authenticated API answers from the citizen's
+ * stored profile, the MongoDB scheme catalogue and the verified eligibility
+ * rules, with the external AI for ranking and explanation. If the API or the
+ * model is unavailable, the existing rule-based engine answers instead.
+ */
+export async function getAssistantReply(request: AssistantRequest): Promise<AssistantResponse> {
+  if (IS_LIVE_API) {
+    try {
+      const answer = await apiRequest<AssistantResponse>(API_ROUTES.assistant, {
+        method: 'POST',
+        body: {
+          message: request.message,
+          language: request.language,
+          documentTypes: request.documentTypes,
+        },
+        timeoutMs: 30_000,
+      })
+      if (answer?.reply && Array.isArray(answer.cards)) return answer
+    } catch {
+      // Fall through to the rule-based engine.
+    }
+  }
+  return getLocalAssistantReply(request)
 }
 
 export const ASSISTANT_ENDPOINT = API_ROUTES.assistant

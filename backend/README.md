@@ -22,12 +22,13 @@ namma_seva-main/
     │   ├── server.js        ← connects to MongoDB, builds indexes, starts Express
     │   ├── app.js           ← helmet, CORS, JSON parser, rate limiting, routes
     │   ├── config/          ← env loading + Mongoose connection
-    │   ├── models/          ← Citizen, Grievance, ServiceRequest, Counter
+    │   ├── data/            ← scheme catalogue seeded into MongoDB
+    │   ├── models/          ← Citizen, Scheme, Grievance, ServiceRequest, Counter
     │   ├── validators/      ← allowlist validation for every request
     │   ├── controllers/     ← request handlers
     │   ├── routes/          ← URL → controller mapping
     │   ├── middleware/      ← error handler, 404, rate limiters
-    │   ├── services/        ← officer statistics
+    │   ├── services/        ← AI inference, scheme ranking, eligibility, statistics
     │   └── utils/           ← ApiError, phone normaliser, helpers
     └── test/                ← unit tests (validation, phone, statistics)
 ```
@@ -100,6 +101,10 @@ After submitting the onboarding form in the UI, open **Atlas → Browse Collecti
 | `OFFICER_SIGNUP_CODE` | no | — | Access code required to self-register an officer account. Empty closes officer sign-up. |
 | `OTP_DEV_ECHO` | no | `true` outside production | Return the OTP in the API response so the flow can be tested without SMS. |
 | `AUTH_RATE_LIMIT_MAX` / `OTP_RATE_LIMIT_MAX` | no | `10` / `5` | Attempts per 15 minutes for sign-in and OTP routes. |
+| `ADAPTION_INFERENCE_URL` | no | — | External AI endpoint (`POST { input, instructions }` → `{ output_text }`). Empty disables external AI. **Server secret.** |
+| `AI_ENABLED` | no | `true` | Set `false` to stop every external AI call without removing the URL. |
+| `AI_TIMEOUT_MS` | no | `12000` | Timeout for one inference call (maximum 30000). |
+| `AI_RATE_LIMIT_MAX` | no | `20` | AI requests per IP per 15 minutes. |
 
 `backend/.env` is git-ignored. Credentials exist **only** here — never in frontend code or `VITE_*` variables (those are bundled into the browser).
 
@@ -138,6 +143,10 @@ Base URL: `http://localhost:5000/api`. Every response is JSON:
 | POST | `/utilities/lpg/bookings` | Simulated LPG booking | 201 | 400 · 404 |
 | POST | `/utilities/ration/issues` | Report a ration issue | 201 | 400 · 404 |
 | GET | `/utilities/requests?citizenId=` | A citizen's saved requests | 200 | 400 |
+| GET | `/schemes` | Public scheme catalogue (filters: `query`, `category`, `domain`) | 200 | — |
+| GET | `/schemes/:id` | One catalogue entry | 200 | 404 |
+| POST | `/assistant` | Ask Namma Seva. Body: `message`, optional `language`, `documentTypes`; the profile comes from the session | 200 | 400 · 401 · 404 · 429 |
+| GET | `/recommendations` | Ranked schemes and the next best action for the session's citizen | 200 | 401 · 404 · 429 |
 
 Example — save a profile:
 
@@ -169,6 +178,15 @@ The phone number is normalised to the 10-digit string `"9876543210"` and stored 
 * **Phone and household data:** the owner sees their full profile. An officer sees the operational fields only — the number is masked (`+91 ******3210`) unless the citizen allowed `consent.shareWithOfficer`, and household, consent and accessibility settings are never returned to an officer. Complaint records carry the citizen name but no phone number.
 * OTP codes are stored as an HMAC hash, expire after 5 minutes and allow 5 attempts. The challenge is removed by a TTL index.
 
+### AI inference (`src/services/ai.js`)
+
+* `ADAPTION_INFERENCE_URL` is called with native `fetch` and the exact contract `POST { input, instructions }` → `{ output_text }`. No key is sent and no SDK is added.
+* One call is capped by `AI_TIMEOUT_MS`; non-2xx responses, missing `output_text` and invalid JSON are rejected.
+* Prompts contain the signed-in citizen's own profile (age, gender, state, district, household ranges, document **types**) and shortlisted catalogue entries only. Names, phones, email, passwords, document contents and Aadhaar numbers never leave the server, and Aadhaar-like or phone-like groups in the question are redacted.
+* Model output is parsed as JSON, length-limited, stripped of URLs and reduced to text. Scheme ids are checked against the catalogue; eligibility statuses and card links always come from stored data and verified rules.
+* Any failure — disabled, no URL, timeout, network error, malformed answer — returns the deterministic rule-based answer instead. The frontend adds a second fallback to its bundled engine if the API itself is unreachable.
+* AI routes are session-protected and limited by `AI_RATE_LIMIT_MAX` per IP per 15 minutes. Dashboard plans are cached for 3 minutes per citizen.
+
 ### Seeding a fresh database
 
 ```bash
@@ -176,7 +194,7 @@ npm run seed                            # backend folder, uses backend/.env
 # npm --prefix backend run seed         # from the repository root
 ```
 
-Creates, idempotently: the sample citizen profile and account, the sample officer account, four complaints and two service requests. Passwords come from `SEED_CITIZEN_PASSWORD` / `SEED_OFFICER_PASSWORD`, and existing accounts are not changed unless `SEED_RESET_PASSWORDS=true`.
+Creates, idempotently: the sample citizen profile and account, the sample officer account, four complaints, two service requests and the scheme catalogue. Passwords come from `SEED_CITIZEN_PASSWORD` / `SEED_OFFICER_PASSWORD`, and existing accounts are not changed unless `SEED_RESET_PASSWORDS=true`. Re-running updates changed scheme entries.
 
 ### Duplicate-submission protection
 
@@ -187,7 +205,7 @@ Creates, idempotently: the sample citizen profile and account, the sample office
 
 * Every request body, query string and id is validated against an **allowlist**: unknown fields are dropped, wrong types are rejected (a phone sent as a number, or an object like `{"$ne": ""}`, is refused), so NoSQL operator injection cannot reach MongoDB.
 * Strings are trimmed and stripped of control characters; lengths, enums, ranges and image types are checked (photos must be JPEG/PNG/WebP, ≤ ~1.1 MB).
-* `helmet` security headers, strict **CORS allowlist**, 2 MB body limit, and three rate limiters (global, write, and registration).
+* `helmet` security headers, strict **CORS allowlist**, 2 MB body limit, and four rate limiters (global, write, AI, registration).
 * Error responses never contain stack traces in production; the database URI is never logged.
 
 ---
@@ -220,7 +238,7 @@ cd backend
 npm test
 ```
 
-Runs 42 dependency-free tests: phone normalisation, password hashing, token signing/expiry/tamper rejection, OTP hashing, auth validation, citizen/complaint/service-request validation including injection attempts, officer statistics, and the route authentication gates. They do not need MongoDB.
+Runs 51 dependency-free tests: phone normalisation, password hashing, token signing/expiry/tamper rejection, OTP hashing, auth validation, citizen/complaint/service-request validation including injection attempts, officer statistics, the AI text guards, the rule-based recommendation fallback, and the full inference path against a local stub (contract, scheme-id validation, PII removal). They do not need MongoDB or network access.
 
 The authorisation rules were also exercised end-to-end against an in-memory MongoDB during development (register, login, OTP, RBAC, PII masking, logout revocation). That harness needs the optional `mongodb-memory-server` package and is not part of `npm test`.
 
@@ -232,7 +250,7 @@ The authorisation rules were also exercised end-to-end against an in-memory Mong
 2. **No password reset or email verification.** A forgotten password must be reset by an administrator (`SEED_RESET_PASSWORDS=true` resets the sample accounts only).
 3. **Tokens are stateless.** Logout revokes all tokens for the account (version bump). There is no per-device session list and no refresh token, so a session simply ends after `AUTH_TOKEN_TTL_MINUTES`.
 4. **Photos are stored inside MongoDB** as base64 (resized by the frontend to ≤ 900 px). Fine for a prototype; use object storage (S3/Cloudinary/GridFS) at scale.
-5. **Still local/simulated by design:** the scheme catalogue and eligibility engine, the AI assistant, the AI image analysis, notifications and the action centre. They are not user-submitted data, so they were not moved to the database.
+5. **Still local/simulated by design:** document readiness, image analysis, notifications and the action centre. They are not user-submitted data, so they were not moved to the database. The scheme catalogue is now seeded into MongoDB and eligibility runs on the server for the AI features; the UI keeps its bundled copy as an offline fallback.
 6. **Officer accounts are created by the seed script or an access code.** There is no administrator console for creating or deactivating officers; use MongoDB Atlas or extend `/auth/register`.
 7. `citizen-demo` still exists for legacy records, but seeded data links the sample citizen account to a real profile id.
 

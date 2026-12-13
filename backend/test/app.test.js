@@ -40,6 +40,8 @@ test('protected routes refuse a request with no token', async () => {
     ['PATCH', '/api/grievances/64b7f0c2f1a2b3c4d5e6f7a8/status'],
     ['GET', '/api/utilities/requests?citizenId=64b7f0c2f1a2b3c4d5e6f7a8'],
     ['POST', '/api/utilities/lpg/bookings'],
+    ['POST', '/api/assistant'],
+    ['GET', '/api/recommendations'],
   ]
 
   for (const [method, path] of routes) {
@@ -118,6 +120,17 @@ test('POST /api/grievances rejects an unknown category before the session lookup
   // Validation runs after authentication, so the gate is a 401 without a token.
   assert.equal(response.status, 401)
   assert.equal(body.success, false)
+})
+
+test('GET /api/schemes serves the bundled catalogue when the database is unavailable', async () => {
+  const response = await fetch(`${base}/api/schemes`)
+  const body = await response.json()
+
+  assert.equal(response.status, 200)
+  assert.equal(body.success, true)
+  assert.ok(Array.isArray(body.data))
+  assert.ok(body.data.length > 0)
+  assert.ok(body.data.every((scheme) => typeof scheme.id === 'string'))
 })
 
 test('GET /api/nothing returns a JSON 404 envelope', async () => {

@@ -28,7 +28,7 @@ import { EligibilityBadge, DocumentStatusBadge, GrievanceStatusBadge } from '../
 import { EmptyState } from '../components/shared/EmptyState'
 import { useAppStore } from '../store/useAppStore'
 import { useAsyncData } from '../hooks/useAsyncData'
-import { getRecommendations } from '../services/schemes.service'
+import { getRecommendationPlan } from '../services/schemes.service'
 import { DOCUMENT_META_MAP, HUB_DOCUMENTS } from '../mocks/documents'
 import { SAMPLE_LPG, SAMPLE_RATION } from '../mocks/services'
 import { daysUntil, formatDate, formatDateTime, relativeTime } from '../lib/utils'
@@ -67,10 +67,12 @@ export function DashboardPage() {
   )
 
   const loader = useCallback(
-    () => getRecommendations(citizen, availableDocs),
+    () => getRecommendationPlan(citizen, availableDocs),
     [citizen, availableDocs],
   )
-  const { data: recommendations, loading } = useAsyncData(loader, [citizen, availableDocs])
+  const { data: plan, loading } = useAsyncData(loader, [citizen, availableDocs])
+  const recommendations = plan?.items ?? null
+  const nextAction = plan?.nextAction ?? null
 
   const eligible = (recommendations ?? []).filter((item) => item.result.status === 'eligible')
   const moreInfo = (recommendations ?? []).filter((item) => item.result.status === 'more-info')
@@ -206,10 +208,11 @@ export function DashboardPage() {
               Next best action
             </p>
             <p className="mt-2 text-sm font-semibold text-white">
-              {priorityActions[0]?.title ?? 'Add your community certificate'}
+              {nextAction?.title ?? priorityActions[0]?.title ?? 'Add your community certificate'}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-forest-100/75">
-              {priorityActions[0]?.description ??
+              {nextAction?.description ??
+                priorityActions[0]?.description ??
                 'One scheme needs this document before you can apply.'}
             </p>
             <Button
@@ -217,7 +220,7 @@ export function DashboardPage() {
               size="sm"
               className="mt-3 w-full bg-white text-forest-800 hover:bg-forest-50"
             >
-              <Link to={priorityActions[0]?.to ?? '/app/documents'}>
+              <Link to={nextAction?.to ?? priorityActions[0]?.to ?? '/app/documents'}>
                 Do this now <ArrowRight />
               </Link>
             </Button>

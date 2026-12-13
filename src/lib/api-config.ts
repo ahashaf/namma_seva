@@ -61,8 +61,8 @@ export const API_ROUTES = {
   lpgBookings: `${API_BASE_URL}/utilities/lpg/bookings`,
   rationIssues: `${API_BASE_URL}/utilities/ration/issues`,
   serviceRequests: `${API_BASE_URL}/utilities/requests`,
-  // Not implemented by the API yet; the UI resolves these locally.
   assistant: `${API_BASE_URL}/assistant`,
+  recommendations: `${API_BASE_URL}/recommendations`,
   schemes: `${API_BASE_URL}/schemes`,
   scheme: (id: string) => `${API_BASE_URL}/schemes/${id}`,
   eligibilityCheck: `${API_BASE_URL}/eligibility/check`,

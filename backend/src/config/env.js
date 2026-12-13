@@ -28,6 +28,12 @@ export const env = {
   authTokenTtlMinutes: toNumber(process.env.AUTH_TOKEN_TTL_MINUTES, 720),
   // Officer self-registration is closed unless an access code is configured.
   officerSignupCode: process.env.OFFICER_SIGNUP_CODE ?? '',
+  // Optional external AI inference endpoint. No key is required by the contract.
+  aiInferenceUrl: process.env.ADAPTION_INFERENCE_URL ?? '',
+  // Enabled by default when a URL is set; AI_ENABLED=false always disables it.
+  aiEnabled: process.env.AI_ENABLED !== 'false',
+  // Hard cap on one inference call (milliseconds).
+  aiTimeoutMs: Math.min(toNumber(process.env.AI_TIMEOUT_MS, 12_000), 30_000),
   // Development only: return the OTP in the API response so the flow is testable.
   otpDevEcho:
     process.env.OTP_DEV_ECHO !== undefined

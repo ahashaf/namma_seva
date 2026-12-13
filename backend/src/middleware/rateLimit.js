@@ -8,6 +8,7 @@ const positiveInt = (value, fallback) => {
 // Limits can be raised for load tests or a shared office network (see backend/.env.example).
 const AUTH_LIMIT = positiveInt(process.env.AUTH_RATE_LIMIT_MAX, 10)
 const OTP_LIMIT = positiveInt(process.env.OTP_RATE_LIMIT_MAX, 5)
+const AI_LIMIT = positiveInt(process.env.AI_RATE_LIMIT_MAX, 20)
 
 const tooMany = {
   success: false,
@@ -53,6 +54,18 @@ export const otpLimiter = rateLimit({
   message: {
     success: false,
     message: 'Too many code requests. Please wait a few minutes before trying again.',
+  },
+})
+
+/** AI answers and rankings: each call can reach the external model. */
+export const aiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: AI_LIMIT,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many AI requests. Please wait a few minutes and try again.',
   },
 })
 
