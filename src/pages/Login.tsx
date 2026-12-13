@@ -10,9 +10,7 @@ import {
   Loader2,
   Lock,
   Mail,
-  Phone,
-  ShieldCheck,
-  Smartphone,
+  Phone,  Smartphone,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -20,7 +18,7 @@ import { AuthShell } from '../components/auth/AuthShell'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
-import { OTP_SUPPORTED, SAMPLE_CREDENTIALS } from '../services/auth.service'
+import { OTP_SUPPORTED } from '../services/auth.service'
 import { landingPathFor, useAuthStore } from '../store/useAuthStore'
 import { useAppStore } from '../store/useAppStore'
 import { isValidIdentifier, isValidPhone } from '../auth/validation'
@@ -129,14 +127,6 @@ export function LoginPage() {
 
   const switchMode = (next: 'password' | 'otp') => {
     setMode(next)
-    setErrors({})
-    clearError()
-  }
-
-  const fillSample = (account: (typeof SAMPLE_CREDENTIALS)[number]) => {
-    setMode('password')
-    setIdentifier(account.identifier)
-    setPassword(account.password)
     setErrors({})
     clearError()
   }
@@ -425,32 +415,6 @@ export function LoginPage() {
           )}
         </div>
       )}
-
-      <div className="mt-6 border-t border-ink-900/10 pt-5">
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">
-          <ShieldCheck className="h-3.5 w-3.5" /> {t('auth.sampleAccounts')}
-        </p>
-        <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
-          {SAMPLE_CREDENTIALS.map((account) => (
-            <button
-              key={account.identifier}
-              type="button"
-              onClick={() => fillSample(account)}
-              className={cn(
-                'rounded-xl border border-ink-900/10 bg-paper/70 px-3 py-2.5 text-left transition',
-                'hover:border-forest-300 hover:bg-forest-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emeraldteal-600',
-              )}
-            >
-              <span className="block text-xs font-semibold text-ink-900">{account.label}</span>
-              <span className="mt-0.5 block truncate font-mono text-[11px] text-ink-500">
-                {account.identifier}
-              </span>
-              <span className="mt-0.5 block font-mono text-[11px] text-ink-500">{account.password}</span>
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-ink-400">{t('auth.sampleHint')}</p>
-      </div>
     </AuthShell>
   )
 }
